@@ -91,16 +91,16 @@ class MemberQuoteAnswerServiceTest @Autowired constructor(
     }
 
     @Test
-    fun `답변 저장 - 200자는 통과하고 201자는 거부한다`() {
+    fun `답변 저장 - 1000자는 통과하고 1001자는 거부한다`() {
         // given
         val (member, _) = memberPersistFactory.createMemberWithStreak()
         val daily = persistQuote(LocalDate.now())
 
         // when & then
-        assertThat(sut.saveAnswer(member, daily.dailyQuoteSeq, AnswerRequest("가".repeat(200))).answer)
-            .hasSize(200)
+        assertThat(sut.saveAnswer(member, daily.dailyQuoteSeq, AnswerRequest("가".repeat(1000))).answer)
+            .hasSize(1000)
 
-        assertThatThrownBy { sut.saveAnswer(member, daily.dailyQuoteSeq, AnswerRequest("가".repeat(201))) }
+        assertThatThrownBy { sut.saveAnswer(member, daily.dailyQuoteSeq, AnswerRequest("가".repeat(1001))) }
             .isInstanceOf(BusinessException::class.java)
     }
 

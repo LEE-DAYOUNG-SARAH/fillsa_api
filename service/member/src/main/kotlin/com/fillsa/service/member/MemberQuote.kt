@@ -46,8 +46,8 @@ class MemberQuote(
     @Column(nullable = false)
     var todayCompleted: Boolean = false,
 
-    /** 오늘의 질문 답변 (최대 200자). 필사 완료·연속에는 반영하지 않는다 — docs/home-renewal-api-plan.md §11-1 */
-    @Column(nullable = true, length = 200)
+    /** 오늘의 질문 답변 (최대 1000자). 필사 완료·연속에는 반영하지 않는다 — docs/home-renewal-api-plan.md §11-1 */
+    @Column(nullable = true, length = 1000)
     var answer: String? = null,
 
     @Column(nullable = true)
