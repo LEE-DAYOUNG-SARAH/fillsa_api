@@ -37,7 +37,7 @@ class MemberQuoteUpdateV2Controller(
     @PostMapping("/{dailyQuoteSeq}/answer")
     @Operation(
         summary = "[2.home] 오늘의 질문 답변 저장 api",
-        description = "등록·수정 겸용. 최대 200자, 공백만 입력 불가, 미래 날짜 불가. " +
+        description = "등록·수정 겸용. 최대 1000자, 공백만 입력 불가, 미래 날짜 불가. " +
             "답변은 필사 완료·연속 필사에 반영되지 않는다."
     )
     fun answer(

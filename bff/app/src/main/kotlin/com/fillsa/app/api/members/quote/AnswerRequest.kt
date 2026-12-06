@@ -6,11 +6,11 @@ import com.fillsa.service.member.MemberQuote
 import java.time.LocalDateTime
 
 data class AnswerRequest(
-    @Schema(description = "오늘의 질문 답변 (최대 200자, 공백만 입력 불가)", required = true)
+    @Schema(description = "오늘의 질문 답변 (최대 1000자, 공백만 입력 불가)", required = true)
     val answer: String
 ) {
     companion object {
-        const val MAX_LENGTH = 200
+        const val MAX_LENGTH = 1000
     }
 }
 
