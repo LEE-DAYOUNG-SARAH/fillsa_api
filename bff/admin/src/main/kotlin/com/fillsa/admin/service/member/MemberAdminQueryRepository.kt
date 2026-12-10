@@ -66,4 +66,14 @@ interface MemberQuoteCompletionRepository : JpaRepository<MemberQuote, Long> {
 /** 회원 상세의 등록 디바이스 목록 조회용 (member_devices). */
 interface MemberDeviceAdminQueryRepository : JpaRepository<MemberDevice, Long> {
     fun findAllByMemberOrderByUpdatedAtDesc(member: Member): List<MemberDevice>
+
+    /** 회원 목록의 OS 표시용 — 해당 회원들의 기기 OS·갱신 시각 (판정은 latestOsTypeByMember). */
+    @Query(
+        """
+        select new com.fillsa.admin.service.member.MemberDeviceOsRow(d.member.memberSeq, d.osType, d.updatedAt, d.memberDeviceSeq)
+        from MemberDevice d
+        where d.member.memberSeq in :memberSeqs
+        """,
+    )
+    fun findOsRowsByMemberSeqIn(@Param("memberSeqs") memberSeqs: List<Long>): List<MemberDeviceOsRow>
 }

@@ -2,6 +2,7 @@ package com.fillsa.admin.service.member
 
 import com.fillsa.admin.fixture.AdminFixtures
 import com.fillsa.service.member.Member
+import com.fillsa.service.member.MemberDevice
 import com.fillsa.util.exception.BusinessException
 import com.fillsa.util.exception.ErrorCode
 import org.assertj.core.api.Assertions.assertThat
@@ -58,6 +59,34 @@ class MemberAdminServiceTest @Autowired constructor(
         val page = sut.list(PageRequest.of(0, 10), null, Member.OAuthProvider.GOOGLE, null)
         assertThat(page.content).hasSize(1)
         assertThat(page.content[0].nickname).isEqualTo("구글회원")
+    }
+
+    @Test
+    fun `목록 - oauthProvider APPLE 필터`() {
+        adminFixtures.member(nickname = "애플회원", oauthProvider = Member.OAuthProvider.APPLE)
+        adminFixtures.member(nickname = "카카오회원", oauthProvider = Member.OAuthProvider.KAKAO)
+
+        val page = sut.list(PageRequest.of(0, 10), null, Member.OAuthProvider.APPLE, null)
+        assertThat(page.content).hasSize(1)
+        assertThat(page.content[0].oauthProvider).isEqualTo(Member.OAuthProvider.APPLE)
+    }
+
+    @Test
+    fun `목록 - osType 은 최근 사용 기기 기준, 기기가 없으면 null`() {
+        val iosMember = adminFixtures.member(nickname = "아이폰회원")
+        adminFixtures.memberDevice(iosMember, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.memberDevice(iosMember, osType = MemberDevice.OsType.IOS) // 나중 기기 = 최근
+        val aosMember = adminFixtures.member(nickname = "안드회원")
+        adminFixtures.memberDevice(aosMember, osType = MemberDevice.OsType.ANDROID)
+        val noDeviceMember = adminFixtures.member(nickname = "기기없음")
+
+        val byNickname = sut.list(PageRequest.of(0, 10), null, null, null).content.associateBy { it.nickname }
+
+        assertThat(byNickname["아이폰회원"]?.osType).isEqualTo(MemberDevice.OsType.IOS)
+        assertThat(byNickname["안드회원"]?.osType).isEqualTo(MemberDevice.OsType.ANDROID)
+        assertThat(byNickname["기기없음"]?.osType).isNull()
+        assertThat(sut.detail(iosMember.memberSeq).osType).isEqualTo(MemberDevice.OsType.IOS)
+        assertThat(sut.detail(noDeviceMember.memberSeq).osType).isNull()
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.fillsa.admin.service.dashboard
 
+import com.fillsa.admin.service.member.MemberDeviceOsRow
 import com.fillsa.service.member.Member
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -24,6 +25,20 @@ interface DashboardAdminQueryRepository : JpaRepository<Member, Long> {
     /** 이번 달(1일 00:00 ~ 현재) 신규 가입 회원 수 — 전체 회원 수 카드의 증감 지표. */
     @Query("select count(m) from Member m where m.createdAt >= :monthStart")
     fun countNewMembersSince(@Param("monthStart") monthStart: LocalDateTime): Long
+
+    /**
+     * 탈퇴하지 않은 회원의 기기 OS·갱신 시각 — iOS/Android 회원 수 카드용.
+     * 회원당 "최근 사용 기기" 판정은 회원 목록과 같은 latestOsTypeByMember 로 한다.
+     */
+    @Query(
+        """
+        select new com.fillsa.admin.service.member.MemberDeviceOsRow(m.memberSeq, d.osType, d.updatedAt, d.memberDeviceSeq)
+        from MemberDevice d
+            join d.member m
+        where m.withdrawalYn = 'N'
+        """,
+    )
+    fun findActiveMemberDeviceOsRows(): List<MemberDeviceOsRow>
 
     /** 등록된 명언 수 (soft delete 제외, DEL_YN = 'N'). */
     @Query("select count(q) from Quote q where q.delYn = 'N'")

@@ -1,5 +1,7 @@
 package com.fillsa.admin.service.dashboard
 
+import com.fillsa.admin.service.member.latestOsTypeByMember
+import com.fillsa.service.member.MemberDevice
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -13,12 +15,19 @@ class DashboardAdminService(
     fun summary(): DashboardSummaryResponse {
         val today = LocalDate.now()
         val monthStart = today.withDayOfMonth(1).atStartOfDay()
+        val osCounts = dashboardAdminRepository.findActiveMemberDeviceOsRows()
+            .latestOsTypeByMember()
+            .values
+            .groupingBy { it }
+            .eachCount()
 
         return DashboardSummaryResponse.from(
             totalMembers = dashboardAdminRepository.count(),
             newMembersThisMonth = dashboardAdminRepository.countNewMembersSince(monthStart),
             todayCompletedCount = dashboardAdminRepository.countTodayCompletedByDate(today),
             totalQuotes = dashboardAdminRepository.countActiveQuotes(),
+            iosMembers = (osCounts[MemberDevice.OsType.IOS] ?: 0).toLong(),
+            androidMembers = (osCounts[MemberDevice.OsType.ANDROID] ?: 0).toLong(),
         )
     }
 

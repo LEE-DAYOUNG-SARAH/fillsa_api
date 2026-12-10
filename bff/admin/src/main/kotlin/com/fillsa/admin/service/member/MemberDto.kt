@@ -13,9 +13,11 @@ data class MemberListItem(
     val withdrawalYn: String,
     val currentStreak: Int,
     val createdAt: LocalDateTime,
+    /** 최근 사용 기기(updatedAt 최신)의 OS. 등록 기기가 없으면 null */
+    val osType: MemberDevice.OsType?,
 ) {
     companion object {
-        fun from(member: Member, currentStreak: Int) = MemberListItem(
+        fun from(member: Member, currentStreak: Int, osType: MemberDevice.OsType?) = MemberListItem(
             memberSeq = member.memberSeq,
             nickname = member.nickname,
             profileImageUrl = member.profileImageUrl,
@@ -24,9 +26,29 @@ data class MemberListItem(
             withdrawalYn = member.withdrawalYn,
             currentStreak = currentStreak,
             createdAt = member.createdAt,
+            osType = osType,
         )
     }
 }
+
+/**
+ * 회원별 "최근 사용 기기 OS" 판정용 JPQL 생성자 프로젝션 (member_devices).
+ * 회원 목록·대시보드가 같은 기준을 쓰도록 판정은 [latestOsTypeByMember] 한 곳에서 한다.
+ */
+data class MemberDeviceOsRow(
+    val memberSeq: Long,
+    val osType: MemberDevice.OsType?,
+    val updatedAt: LocalDateTime,
+    val memberDeviceSeq: Long,
+)
+
+/** 회원별 최근 사용 기기(updatedAt 최신, 동률이면 memberDeviceSeq 큰 쪽)의 OS. OS 가 null 인 기기는 무시한다. */
+fun List<MemberDeviceOsRow>.latestOsTypeByMember(): Map<Long, MemberDevice.OsType> =
+    filter { it.osType != null }
+        .groupBy { it.memberSeq }
+        .mapValues { (_, rows) ->
+            rows.maxWith(compareBy<MemberDeviceOsRow>({ it.updatedAt }, { it.memberDeviceSeq })).osType!!
+        }
 
 data class MemberDeviceResponse(
     val memberDeviceSeq: Long,
@@ -61,6 +83,8 @@ data class MemberDetailResponse(
     val createdAt: LocalDateTime,
     val oauthId: String,
     val withdrawalAt: LocalDateTime?,
+    /** 최근 사용 기기 OS (목록과 같은 기준). 등록 기기가 없으면 null */
+    val osType: MemberDevice.OsType?,
     val maxStreak: Int,
     val totalCompletedCount: Int,
     val devices: List<MemberDeviceResponse>,
@@ -72,6 +96,7 @@ data class MemberDetailResponse(
             maxStreak: Int,
             totalCompletedCount: Int,
             devices: List<MemberDeviceResponse>,
+            osType: MemberDevice.OsType?,
         ) = MemberDetailResponse(
             memberSeq = member.memberSeq,
             nickname = member.nickname,
@@ -83,6 +108,7 @@ data class MemberDetailResponse(
             createdAt = member.createdAt,
             oauthId = member.oauthId,
             withdrawalAt = member.withdrawalAt,
+            osType = osType,
             maxStreak = maxStreak,
             totalCompletedCount = totalCompletedCount,
             devices = devices,

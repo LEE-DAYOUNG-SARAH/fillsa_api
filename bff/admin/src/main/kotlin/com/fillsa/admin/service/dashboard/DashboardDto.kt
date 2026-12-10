@@ -7,6 +7,10 @@ data class DashboardSummaryResponse(
     val newMembersThisMonth: Int,
     val todayCompletedCount: Int,
     val totalQuotes: Long,
+    /** 탈퇴 제외 회원 중 최근 사용 기기가 iOS 인 회원 수 */
+    val iosMembers: Long,
+    /** 탈퇴 제외 회원 중 최근 사용 기기가 Android 인 회원 수 */
+    val androidMembers: Long,
 ) {
     companion object {
         fun from(
@@ -14,11 +18,15 @@ data class DashboardSummaryResponse(
             newMembersThisMonth: Long,
             todayCompletedCount: Long,
             totalQuotes: Long,
+            iosMembers: Long,
+            androidMembers: Long,
         ) = DashboardSummaryResponse(
             totalMembers = totalMembers,
             newMembersThisMonth = newMembersThisMonth.toInt(),
             todayCompletedCount = todayCompletedCount.toInt(),
             totalQuotes = totalQuotes,
+            iosMembers = iosMembers,
+            androidMembers = androidMembers,
         )
     }
 }
