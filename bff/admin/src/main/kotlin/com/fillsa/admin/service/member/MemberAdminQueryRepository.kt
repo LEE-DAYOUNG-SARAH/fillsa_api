@@ -14,7 +14,7 @@ interface MemberAdminQueryRepository : JpaRepository<Member, Long> {
 
     /**
      * 어드민 회원 목록. keyword 는 닉네임·OAuth ID 부분일치, oauthProvider/withdrawalYn 은 정확일치.
-     * osType 은 최근 사용 기기(updatedAt 최신, OS 있는 기기 중)의 OS 와 일치하는 회원. 기기가 없는 회원은 제외된다.
+     * osType 은 최근 사용 기기(updatedAt 최신, 동률이면 seq 큰 쪽 — latestOsTypeByMember 와 같은 기준)의 OS 와 일치하는 회원. 기기가 없는 회원은 제외된다.
      * 모든 조건이 null 이면 무시된다.
      */
     @Query(
@@ -31,10 +31,13 @@ interface MemberAdminQueryRepository : JpaRepository<Member, Long> {
                 from MemberDevice d
                 where d.member = m
                     and d.osType = :osType
-                    and d.updatedAt = (
-                        select max(d2.updatedAt)
+                    and not exists (
+                        select d2.memberDeviceSeq
                         from MemberDevice d2
-                        where d2.member = m and d2.osType is not null
+                        where d2.member = m
+                            and d2.osType is not null
+                            and (d2.updatedAt > d.updatedAt
+                                or (d2.updatedAt = d.updatedAt and d2.memberDeviceSeq > d.memberDeviceSeq))
                     )
             ))
         """,

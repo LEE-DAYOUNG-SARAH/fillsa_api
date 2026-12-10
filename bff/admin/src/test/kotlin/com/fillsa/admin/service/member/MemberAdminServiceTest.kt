@@ -13,7 +13,9 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.domain.PageRequest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
+import jakarta.persistence.EntityManager
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -21,6 +23,7 @@ import java.time.LocalDate
 class MemberAdminServiceTest @Autowired constructor(
     private val sut: MemberAdminService,
     private val adminFixtures: AdminFixtures,
+    private val entityManager: EntityManager,
 ) {
 
     @Test
@@ -103,6 +106,26 @@ class MemberAdminServiceTest @Autowired constructor(
 
         val android = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.ANDROID)
         assertThat(android.content.map { it.nickname }).containsExactly("안드")
+    }
+
+    @Test
+    fun `목록 - osType 필터는 updatedAt 동률이면 seq 큰 기기 기준 (목록 osType 표시와 일치)`() {
+        val member = adminFixtures.member(nickname = "동률회원")
+        adminFixtures.memberDevice(member, osType = MemberDevice.OsType.IOS)
+        adminFixtures.memberDevice(member, osType = MemberDevice.OsType.ANDROID) // seq 가 더 큼
+        // 두 기기의 updatedAt 을 같게 맞춘다 (벌크 update 는 auditing 을 타지 않음)
+        entityManager.flush()
+        entityManager.createQuery("update MemberDevice d set d.updatedAt = :t where d.member = :m")
+            .setParameter("t", LocalDateTime.of(2026, 12, 1, 12, 0))
+            .setParameter("m", member)
+            .executeUpdate()
+        entityManager.clear()
+
+        val ios = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.IOS)
+        val android = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.ANDROID)
+
+        assertThat(ios.content).isEmpty()
+        assertThat(android.content.map { it.osType }).containsExactly(MemberDevice.OsType.ANDROID)
     }
 
     @Test
