@@ -121,6 +121,10 @@ data class MemberSummaryResponse(
     val activeCount: Long,
     val withdrawnCount: Long,
     val adminCount: Long,
+    /** 탈퇴 제외 회원 중 최근 사용 기기가 iOS 인 회원 수 (대시보드와 같은 기준) */
+    val iosCount: Long,
+    /** 탈퇴 제외 회원 중 최근 사용 기기가 Android 인 회원 수 */
+    val androidCount: Long,
 )
 
 /** 팀원(관리자) 표시 지정/해제 요청. adminYn 은 YnFlag("Y"/"N"). */

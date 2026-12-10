@@ -90,6 +90,37 @@ class MemberAdminServiceTest @Autowired constructor(
     }
 
     @Test
+    fun `목록 - osType 필터는 최근 사용 기기 기준`() {
+        val switched = adminFixtures.member(nickname = "안드에서아이폰")
+        adminFixtures.memberDevice(switched, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.memberDevice(switched, osType = MemberDevice.OsType.IOS)
+        val aos = adminFixtures.member(nickname = "안드")
+        adminFixtures.memberDevice(aos, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.member(nickname = "기기없음")
+
+        val ios = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.IOS)
+        assertThat(ios.content.map { it.nickname }).containsExactly("안드에서아이폰")
+
+        val android = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.ANDROID)
+        assertThat(android.content.map { it.nickname }).containsExactly("안드")
+    }
+
+    @Test
+    fun `요약 - iOS·Android 회원 수 (탈퇴 제외, 최근 사용 기기 기준)`() {
+        val ios = adminFixtures.member(nickname = "iOS")
+        adminFixtures.memberDevice(ios, osType = MemberDevice.OsType.IOS)
+        val aos = adminFixtures.member(nickname = "AOS")
+        adminFixtures.memberDevice(aos, osType = MemberDevice.OsType.ANDROID)
+        val withdrawn = adminFixtures.member(nickname = "탈퇴", withdrawalYn = "Y")
+        adminFixtures.memberDevice(withdrawn, osType = MemberDevice.OsType.IOS)
+
+        val summary = sut.summary()
+
+        assertThat(summary.iosCount).isEqualTo(1)
+        assertThat(summary.androidCount).isEqualTo(1)
+    }
+
+    @Test
     fun `목록 - withdrawalYn 필터`() {
         adminFixtures.member(nickname = "활성회원", withdrawalYn = "N")
         adminFixtures.member(nickname = "탈퇴회원", withdrawalYn = "Y")

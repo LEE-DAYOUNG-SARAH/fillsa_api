@@ -26,12 +26,14 @@ class MemberAdminService(
         keyword: String?,
         oauthProvider: Member.OAuthProvider?,
         withdrawalYn: String?,
+        osType: MemberDevice.OsType? = null,
     ): PageEnvelope<MemberListItem> {
         val effectivePageable = withDefaultSort(pageable)
         val page = memberAdminRepository.search(
             keyword = keyword?.takeIf { it.isNotBlank() },
             oauthProvider = oauthProvider,
             withdrawalYn = withdrawalYn?.takeIf { it.isNotBlank() },
+            osType = osType,
             pageable = effectivePageable,
         )
 
@@ -49,12 +51,19 @@ class MemberAdminService(
         val totalCount = memberAdminRepository.count()
         val withdrawnCount = memberAdminRepository.countByWithdrawalYn("Y")
         val adminCount = memberAdminRepository.countByAdminYn("Y")
+        val osCounts = memberDeviceAdminRepository.findActiveMemberOsRows()
+            .latestOsTypeByMember()
+            .values
+            .groupingBy { it }
+            .eachCount()
 
         return MemberSummaryResponse(
             totalCount = totalCount,
             activeCount = totalCount - withdrawnCount,
             withdrawnCount = withdrawnCount,
             adminCount = adminCount,
+            iosCount = (osCounts[MemberDevice.OsType.IOS] ?: 0).toLong(),
+            androidCount = (osCounts[MemberDevice.OsType.ANDROID] ?: 0).toLong(),
         )
     }
 
