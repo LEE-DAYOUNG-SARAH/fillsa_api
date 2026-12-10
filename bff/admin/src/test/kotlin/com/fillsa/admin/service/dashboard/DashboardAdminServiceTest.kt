@@ -1,6 +1,7 @@
 package com.fillsa.admin.service.dashboard
 
 import com.fillsa.admin.fixture.AdminFixtures
+import com.fillsa.service.member.MemberDevice
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -40,6 +41,26 @@ class DashboardAdminServiceTest @Autowired constructor(
         assertThat(summary.newMembersThisMonth).isEqualTo(4)
         assertThat(summary.todayCompletedCount).isEqualTo(1)
         assertThat(summary.totalQuotes).isEqualTo(2)
+    }
+
+    @Test
+    fun `요약 - iOS·Android 회원 수는 탈퇴 제외, 최근 사용 기기 기준`() {
+        val ios1 = adminFixtures.member(nickname = "iOS1")
+        adminFixtures.memberDevice(ios1, osType = MemberDevice.OsType.IOS)
+        val switched = adminFixtures.member(nickname = "안드→아이폰")
+        adminFixtures.memberDevice(switched, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.memberDevice(switched, osType = MemberDevice.OsType.IOS)
+        val aos = adminFixtures.member(nickname = "AOS")
+        adminFixtures.memberDevice(aos, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.memberDevice(aos, osType = MemberDevice.OsType.ANDROID)
+        val withdrawn = adminFixtures.member(nickname = "탈퇴", withdrawalYn = "Y")
+        adminFixtures.memberDevice(withdrawn, osType = MemberDevice.OsType.IOS)
+        adminFixtures.member(nickname = "기기없음")
+
+        val summary = sut.summary()
+
+        assertThat(summary.iosMembers).isEqualTo(2)
+        assertThat(summary.androidMembers).isEqualTo(1)
     }
 
     @Test

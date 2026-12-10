@@ -2,6 +2,7 @@ package com.fillsa.admin.service.member
 
 import com.fillsa.admin.fixture.AdminFixtures
 import com.fillsa.service.member.Member
+import com.fillsa.service.member.MemberDevice
 import com.fillsa.util.exception.BusinessException
 import com.fillsa.util.exception.ErrorCode
 import org.assertj.core.api.Assertions.assertThat
@@ -12,7 +13,9 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.domain.PageRequest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
+import jakarta.persistence.EntityManager
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -20,6 +23,7 @@ import java.time.LocalDate
 class MemberAdminServiceTest @Autowired constructor(
     private val sut: MemberAdminService,
     private val adminFixtures: AdminFixtures,
+    private val entityManager: EntityManager,
 ) {
 
     @Test
@@ -58,6 +62,85 @@ class MemberAdminServiceTest @Autowired constructor(
         val page = sut.list(PageRequest.of(0, 10), null, Member.OAuthProvider.GOOGLE, null)
         assertThat(page.content).hasSize(1)
         assertThat(page.content[0].nickname).isEqualTo("구글회원")
+    }
+
+    @Test
+    fun `목록 - oauthProvider APPLE 필터`() {
+        adminFixtures.member(nickname = "애플회원", oauthProvider = Member.OAuthProvider.APPLE)
+        adminFixtures.member(nickname = "카카오회원", oauthProvider = Member.OAuthProvider.KAKAO)
+
+        val page = sut.list(PageRequest.of(0, 10), null, Member.OAuthProvider.APPLE, null)
+        assertThat(page.content).hasSize(1)
+        assertThat(page.content[0].oauthProvider).isEqualTo(Member.OAuthProvider.APPLE)
+    }
+
+    @Test
+    fun `목록 - osType 은 최근 사용 기기 기준, 기기가 없으면 null`() {
+        val iosMember = adminFixtures.member(nickname = "아이폰회원")
+        adminFixtures.memberDevice(iosMember, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.memberDevice(iosMember, osType = MemberDevice.OsType.IOS) // 나중 기기 = 최근
+        val aosMember = adminFixtures.member(nickname = "안드회원")
+        adminFixtures.memberDevice(aosMember, osType = MemberDevice.OsType.ANDROID)
+        val noDeviceMember = adminFixtures.member(nickname = "기기없음")
+
+        val byNickname = sut.list(PageRequest.of(0, 10), null, null, null).content.associateBy { it.nickname }
+
+        assertThat(byNickname["아이폰회원"]?.osType).isEqualTo(MemberDevice.OsType.IOS)
+        assertThat(byNickname["안드회원"]?.osType).isEqualTo(MemberDevice.OsType.ANDROID)
+        assertThat(byNickname["기기없음"]?.osType).isNull()
+        assertThat(sut.detail(iosMember.memberSeq).osType).isEqualTo(MemberDevice.OsType.IOS)
+        assertThat(sut.detail(noDeviceMember.memberSeq).osType).isNull()
+    }
+
+    @Test
+    fun `목록 - osType 필터는 최근 사용 기기 기준`() {
+        val switched = adminFixtures.member(nickname = "안드에서아이폰")
+        adminFixtures.memberDevice(switched, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.memberDevice(switched, osType = MemberDevice.OsType.IOS)
+        val aos = adminFixtures.member(nickname = "안드")
+        adminFixtures.memberDevice(aos, osType = MemberDevice.OsType.ANDROID)
+        adminFixtures.member(nickname = "기기없음")
+
+        val ios = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.IOS)
+        assertThat(ios.content.map { it.nickname }).containsExactly("안드에서아이폰")
+
+        val android = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.ANDROID)
+        assertThat(android.content.map { it.nickname }).containsExactly("안드")
+    }
+
+    @Test
+    fun `목록 - osType 필터는 updatedAt 동률이면 seq 큰 기기 기준 (목록 osType 표시와 일치)`() {
+        val member = adminFixtures.member(nickname = "동률회원")
+        adminFixtures.memberDevice(member, osType = MemberDevice.OsType.IOS)
+        adminFixtures.memberDevice(member, osType = MemberDevice.OsType.ANDROID) // seq 가 더 큼
+        // 두 기기의 updatedAt 을 같게 맞춘다 (벌크 update 는 auditing 을 타지 않음)
+        entityManager.flush()
+        entityManager.createQuery("update MemberDevice d set d.updatedAt = :t where d.member = :m")
+            .setParameter("t", LocalDateTime.of(2026, 12, 1, 12, 0))
+            .setParameter("m", member)
+            .executeUpdate()
+        entityManager.clear()
+
+        val ios = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.IOS)
+        val android = sut.list(PageRequest.of(0, 10), null, null, null, MemberDevice.OsType.ANDROID)
+
+        assertThat(ios.content).isEmpty()
+        assertThat(android.content.map { it.osType }).containsExactly(MemberDevice.OsType.ANDROID)
+    }
+
+    @Test
+    fun `요약 - iOS·Android 회원 수 (탈퇴 제외, 최근 사용 기기 기준)`() {
+        val ios = adminFixtures.member(nickname = "iOS")
+        adminFixtures.memberDevice(ios, osType = MemberDevice.OsType.IOS)
+        val aos = adminFixtures.member(nickname = "AOS")
+        adminFixtures.memberDevice(aos, osType = MemberDevice.OsType.ANDROID)
+        val withdrawn = adminFixtures.member(nickname = "탈퇴", withdrawalYn = "Y")
+        adminFixtures.memberDevice(withdrawn, osType = MemberDevice.OsType.IOS)
+
+        val summary = sut.summary()
+
+        assertThat(summary.iosCount).isEqualTo(1)
+        assertThat(summary.androidCount).isEqualTo(1)
     }
 
     @Test

@@ -107,7 +107,7 @@ paths:
     get:
       tags: [dashboard]
       operationId: getDashboardSummary
-      summary: KPI 요약 (전체 회원 / 오늘 필사 완료 / 등록 명언)
+      summary: KPI 요약 (전체 회원 / 오늘 필사 완료 / 등록 명언 / iOS·Android 회원)
       responses:
         '200':
           description: OK
@@ -530,6 +530,11 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/YnFlag'
+        - name: osType
+          in: query
+          description: 최근 사용 기기(updatedAt 최신) OS 기준 필터. 등록 기기가 없는 회원은 제외된다.
+          schema:
+            $ref: '#/components/schemas/OsType'
       responses:
         '200':
           description: OK
@@ -542,7 +547,7 @@ paths:
     get:
       tags: [members]
       operationId: getMemberSummary
-      summary: 회원 통계 카드 (전체/활성/탈퇴/팀원)
+      summary: 회원 통계 카드 (전체/활성/탈퇴/팀원/iOS·Android)
       responses:
         '200':
           description: OK
@@ -850,7 +855,11 @@ components:
 
     OAuthProvider:
       type: string
-      enum: [KAKAO, GOOGLE]
+      enum: [KAKAO, GOOGLE, APPLE]
+
+    OsType:
+      type: string
+      enum: [ANDROID, IOS]
 
     PopupType:
       type: string
@@ -948,7 +957,7 @@ components:
     # ----- dashboard -----
     DashboardSummaryResponse:
       type: object
-      required: [totalMembers, newMembersThisMonth, todayCompletedCount, totalQuotes]
+      required: [totalMembers, newMembersThisMonth, todayCompletedCount, totalQuotes, iosMembers, androidMembers]
       properties:
         totalMembers:
           type: integer
@@ -960,6 +969,14 @@ components:
         totalQuotes:
           type: integer
           format: int64
+        iosMembers:
+          type: integer
+          format: int64
+          description: 탈퇴 제외 회원 중 최근 사용 기기(updatedAt 최신)가 iOS 인 회원 수. 등록 기기가 없는 회원은 iOS/Android 어디에도 포함되지 않는다.
+        androidMembers:
+          type: integer
+          format: int64
+          description: 탈퇴 제외 회원 중 최근 사용 기기(updatedAt 최신)가 Android 인 회원 수
 
     CompletionTrendResponse:
       type: object
@@ -1201,7 +1218,7 @@ components:
     # ----- members -----
     MemberSummaryResponse:
       type: object
-      required: [totalCount, activeCount, withdrawnCount, adminCount]
+      required: [totalCount, activeCount, withdrawnCount, adminCount, iosCount, androidCount]
       properties:
         totalCount:
           type: integer
@@ -1215,6 +1232,14 @@ components:
         adminCount:
           type: integer
           description: adminYn = Y (팀원)
+        iosCount:
+          type: integer
+          format: int64
+          description: 탈퇴 제외 회원 중 최근 사용 기기(updatedAt 최신)가 iOS 인 회원 수 (대시보드 iosMembers 와 같은 기준)
+        androidCount:
+          type: integer
+          format: int64
+          description: 탈퇴 제외 회원 중 최근 사용 기기(updatedAt 최신)가 Android 인 회원 수
 
     MemberListItem:
       type: object
@@ -1241,6 +1266,11 @@ components:
           type: string
           format: date-time
           description: 가입일
+        osType:
+          allOf:
+            - $ref: '#/components/schemas/OsType'
+          nullable: true
+          description: 최근 사용 기기(updatedAt 최신)의 OS. 등록 기기가 없으면 null
 
     MemberPageResponse:
       type: object
@@ -1264,8 +1294,7 @@ components:
           type: string
           nullable: true
         osType:
-          type: string
-          enum: [ANDROID, IOS]
+          $ref: '#/components/schemas/OsType'
         osVersion:
           type: string
           nullable: true

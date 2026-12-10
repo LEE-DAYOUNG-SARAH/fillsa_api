@@ -7,6 +7,7 @@ import com.fillsa.admin.service.member.MemberDetailResponse
 import com.fillsa.admin.service.member.MemberListItem
 import com.fillsa.admin.service.member.MemberSummaryResponse
 import com.fillsa.service.member.Member
+import com.fillsa.service.member.MemberDevice
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.data.domain.Pageable
@@ -33,11 +34,12 @@ class MemberAdminController(
         @RequestParam(required = false) keyword: String?,
         @RequestParam(required = false) oauthProvider: Member.OAuthProvider?,
         @RequestParam(required = false) withdrawalYn: String?,
+        @RequestParam(required = false) osType: MemberDevice.OsType?,
     ): ResponseEntity<PageEnvelope<MemberListItem>> =
-        ResponseEntity.ok(memberAdminService.list(pageable, keyword, oauthProvider, withdrawalYn))
+        ResponseEntity.ok(memberAdminService.list(pageable, keyword, oauthProvider, withdrawalYn, osType))
 
     @GetMapping("/summary")
-    @Operation(summary = "회원 통계 카드 (전체/활성/탈퇴/팀원)")
+    @Operation(summary = "회원 통계 카드 (전체/활성/탈퇴/팀원/iOS·Android)")
     fun getMemberSummary(): ResponseEntity<MemberSummaryResponse> =
         ResponseEntity.ok(memberAdminService.summary())
 
