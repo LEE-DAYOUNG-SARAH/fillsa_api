@@ -6,6 +6,7 @@ import com.fillsa.app.common.redis.service.DailyQuoteCacheService
 import com.fillsa.service.quote.DailyQuote
 import com.fillsa.service.quote.DailyQuoteRepository
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @Service
 class DailyQuoteService(
@@ -44,8 +45,12 @@ class DailyQuoteService(
 
     @Transactional(readOnly = true)
     fun getDailyQuoteByQuotMonth(startDate: LocalDate, endDate: LocalDate): List<DailyQuote> {
+        // 기간의 모든 날짜가 캐시에 있을 때만 캐시를 쓴다.
+        // 일부만 캐시된 상태(예: 캐시 삭제 직후 오늘 문장만 다시 캐시됨)에서 캐시를 그대로 쓰면
+        // 캘린더에 그날들만 보이는 문제가 있었다 (2026-12-11).
+        val expectedDays = ChronoUnit.DAYS.between(startDate, endDate) + 1
         val cache = dailyQuoteCacheService.getMonthlyQuotes(startDate, endDate)
-        if(cache.isNotEmpty()) return cache
+        if (cache.size.toLong() >= expectedDays) return cache
 
         val dailyQuotes = dailyQuoteRepository.findAllByQuoteDateBetween(startDate, endDate)
         dailyQuoteCacheService.cacheMonthlyQuotes(dailyQuotes)
