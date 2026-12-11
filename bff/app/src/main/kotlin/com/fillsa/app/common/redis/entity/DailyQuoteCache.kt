@@ -20,7 +20,8 @@ data class DailyQuoteCache(
     val engAuthor: String?,
     val category: String?,
     val quoteDayOfWeek: String,
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    // 패턴을 고정하지 않는다(ISO-8601 기본). 고정 패턴(yyyy-MM-dd'T'HH:mm:ss)은 소수 초가 붙은 값을 읽지 못한다.
+    // bff:admin 의 DailyQuoteCacheRecord 는 패턴 없이 나노초까지 쓰기 때문에, 같은 ZSET 을 공유하는 한 읽기 쪽이 관대해야 한다.
     val createdAt: LocalDateTime = LocalDateTime.now()
 ) {
     companion object {

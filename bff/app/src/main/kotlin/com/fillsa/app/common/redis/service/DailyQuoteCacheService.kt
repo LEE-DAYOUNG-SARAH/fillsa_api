@@ -1,6 +1,8 @@
 package com.fillsa.app.common.redis.service
 
+import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.databind.ObjectMapper
+import mu.KotlinLogging
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Service
 import com.fillsa.util.exception.BusinessException
@@ -18,7 +20,20 @@ class DailyQuoteCacheService(
     private val dailyQuoteRepository: DailyQuoteRepository,
     private val objectMapper: ObjectMapper
 ) {
+    private val log = KotlinLogging.logger { }
     private val SORTED_SET_KEY = "daily_quotes_sorted"
+
+    /**
+     * 캐시 항목 1건을 읽는다. 형식이 깨진 항목은 캐시 미스로 취급하고 ZSET 에서 제거한다 —
+     * 캐시 손상이 API 500 이나 09시 푸시 스킵으로 번지지 않게 하고, 다음 조회 때 DB 에서 다시 채운다.
+     */
+    private fun readOrEvict(jsonData: String): DailyQuote? = try {
+        DailyQuoteCache.toDailyQuote(objectMapper.readValue(jsonData, DailyQuoteCache::class.java))
+    } catch (e: JacksonException) {
+        log.warn { "일별 명언 캐시 항목 역직렬화 실패 — 제거 후 DB 조회로 대체: ${e.originalMessage}" }
+        redisTemplate.opsForZSet().remove(SORTED_SET_KEY, jsonData)
+        null
+    }
     
     private fun dateToScore(date: LocalDate): Double {
         return date.toEpochDay().toDouble()
@@ -31,17 +46,17 @@ class DailyQuoteCacheService(
     fun getDailyQuote(date: LocalDate): DailyQuote? {
         val score = dateToScore(date)
         val jsonData = redisTemplate.opsForZSet().rangeByScore(SORTED_SET_KEY, score, score)?.firstOrNull()
-        return jsonData?.let { 
-            val cache = objectMapper.readValue(it, DailyQuoteCache::class.java)
-            DailyQuoteCache.toDailyQuote(cache)
-        }
+        return jsonData?.let { readOrEvict(it) }
     }
 
     fun cacheDailyQuote(quote: DailyQuote): DailyQuoteCache {
         val cacheEntity = DailyQuoteCache.from(quote)
         val score = dateToScore(quote.quoteDate)
         val jsonData = objectMapper.writeValueAsString(cacheEntity)
-        
+
+        // 같은 날짜(score)의 기존 항목을 먼저 지운다. createdAt 이 매번 달라 JSON 이 달라지므로
+        // 그냥 add 하면 같은 날짜 항목이 중복으로 쌓인다.
+        redisTemplate.opsForZSet().removeRangeByScore(SORTED_SET_KEY, score, score)
         redisTemplate.opsForZSet().add(SORTED_SET_KEY, jsonData, score)
         return cacheEntity
     }
@@ -51,10 +66,10 @@ class DailyQuoteCacheService(
         val endScore = dateToScore(endDate)
         
         val jsonDataList = redisTemplate.opsForZSet().rangeByScore(SORTED_SET_KEY, startScore, endScore)
-        return jsonDataList?.map { jsonData ->
-            val cache = objectMapper.readValue(jsonData, DailyQuoteCache::class.java)
-            DailyQuoteCache.toDailyQuote(cache)
-        } ?: emptyList()
+        if (jsonDataList.isNullOrEmpty()) return emptyList()
+        val quotes = jsonDataList.map { readOrEvict(it) }
+        // 하나라도 깨졌으면 부분 결과 대신 캐시 미스로 돌려 호출부가 DB 에서 기간 전체를 다시 채우게 한다.
+        return if (quotes.any { it == null }) emptyList() else quotes.filterNotNull()
     }
 
     fun cacheMonthlyQuotes(quotes: List<DailyQuote>) {
