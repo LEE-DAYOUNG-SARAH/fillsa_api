@@ -50,7 +50,7 @@ class DailyQuoteService(
         // 캘린더에 그날들만 보이는 문제가 있었다 (2026-12-11).
         val expectedDays = ChronoUnit.DAYS.between(startDate, endDate) + 1
         val cache = dailyQuoteCacheService.getMonthlyQuotes(startDate, endDate)
-        if (cache.size.toLong() >= expectedDays) return cache
+        if (cache.map { it.quoteDate }.distinct().size.toLong() >= expectedDays) return cache.distinctBy { it.quoteDate }
 
         val dailyQuotes = dailyQuoteRepository.findAllByQuoteDateBetween(startDate, endDate)
         dailyQuoteCacheService.cacheMonthlyQuotes(dailyQuotes)

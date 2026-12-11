@@ -53,7 +53,10 @@ class DailyQuoteCacheService(
         val cacheEntity = DailyQuoteCache.from(quote)
         val score = dateToScore(quote.quoteDate)
         val jsonData = objectMapper.writeValueAsString(cacheEntity)
-        
+
+        // 같은 날짜(score)의 기존 항목을 먼저 지운다. createdAt 이 매번 달라 JSON 이 달라지므로
+        // 그냥 add 하면 같은 날짜 항목이 중복으로 쌓인다.
+        redisTemplate.opsForZSet().removeRangeByScore(SORTED_SET_KEY, score, score)
         redisTemplate.opsForZSet().add(SORTED_SET_KEY, jsonData, score)
         return cacheEntity
     }
