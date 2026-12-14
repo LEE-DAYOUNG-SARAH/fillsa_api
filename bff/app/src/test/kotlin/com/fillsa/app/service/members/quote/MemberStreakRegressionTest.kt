@@ -8,7 +8,7 @@ import java.time.LocalDate
 /**
  * 연속 필사 회귀 방지.
  *
- * 이번 리뉴얼에서 연속 로직은 변경하지 않기로 했다(docs/home-renewal-api-plan.md §11-2).
+ * 이번 리뉴얼에서 연속 로직은 변경하지 않기로 했다(fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §11-2).
  * 현재 동작을 고정해 두어 의도치 않은 변경을 즉시 잡는다.
  *
  * 용어 주의 — '연속필사'는 두 의미로 쓰인다.

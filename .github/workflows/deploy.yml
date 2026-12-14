@@ -1,6 +1,6 @@
 name: Build & Deploy
 
-# BFF 분리 배포 (docs/deploy-plan.md)
+# BFF 분리 배포 (fillsa-wiki raw/api/fillsa_api-docs/deploy-plan.md)
 # - 이미지 2개(fillsa-app / fillsa-admin) 빌드 → OCI VM 에 컨테이너 2개 + nginx 리버스 프록시
 # - EC2_* 시크릿은 이름만 EC2 — 실제로는 OCI VM(fillsa-vm) 접속 정보다
 # - 필요한 GH Secrets: DOCKER_USERNAME, DOCKER_PASSWORD, EC2_HOST, EC2_USERNAME, EC2_SSH_KEY,

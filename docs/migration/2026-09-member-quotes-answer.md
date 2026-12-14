@@ -1,7 +1,7 @@
 # 마이그레이션: member_quotes 오늘의 질문 답변 컬럼 추가
 
 ## 배경
-홈·캘린더 리뉴얼에서 '오늘의 질문' 답변 기능이 추가된다(`docs/home-renewal-api-plan.md`).
+홈·캘린더 리뉴얼에서 '오늘의 질문' 답변 기능이 추가된다(`fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md`).
 질문 원문은 이미 `quotes.QUESTION_KO` / `QUESTION_EN` 에 있으나, 사용자 답변을 저장할 곳이 없다.
 
 답변은 회원 × 날짜 단위라 별도 테이블 없이 `member_quotes` 를 확장한다.
@@ -53,7 +53,7 @@ ALTER TABLE member_quotes
 | `GET /api/v2/member-quotes/weekly` · `daily` | 신규 (응답에 answer 포함) |
 | `GET /api/v2/member-quotes/monthly` | 응답 필드 확장 (answer 포함) |
 
-답변은 **필사 완료·연속 필사에 반영하지 않는다**(`docs/home-renewal-api-plan.md` §11-1).
+답변은 **필사 완료·연속 필사에 반영하지 않는다**(`fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md` §11-1).
 
 ---
 

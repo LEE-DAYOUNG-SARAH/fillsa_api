@@ -60,7 +60,7 @@ class MemberQuoteUpdateService(
      * 오늘의 질문 답변 저장 (등록·수정 겸용).
      *
      * 답변은 필사 완료(completed)·연속(streak)에 반영하지 않는다 — 별개 기록이다.
-     * 근거: docs/home-renewal-api-plan.md §11-1
+     * 근거: fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §11-1
      */
     @Transactional
     fun saveAnswer(member: Member, dailyQuoteSeq: Long, request: AnswerRequest): AnswerResponse {

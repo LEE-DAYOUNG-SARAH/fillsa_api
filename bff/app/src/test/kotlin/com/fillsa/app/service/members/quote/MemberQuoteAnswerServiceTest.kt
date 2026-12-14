@@ -20,7 +20,7 @@ import java.time.LocalDate
  * 오늘의 질문 답변 저장 검증.
  *
  * 핵심: 답변은 필사 완료·연속에 영향을 주지 않는다.
- * 사양: docs/home-renewal-api-plan.md §3-2, §11-1
+ * 사양: fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §3-2, §11-1
  */
 @SpringBootTest
 @ActiveProfiles("test")
