@@ -20,11 +20,6 @@ Fillsa API는 필사(Fillsa) 서비스의 백엔드입니다. Kotlin + Spring Bo
 
 <img width="1100" alt="필사 서버 아키텍처 (2026-12)" src="docs/images/architecture.png" />
 
-- **모바일 앱**은 `api.fillsa.com` 으로 OCI VM 의 nginx 에 바로 연결됩니다(Let's Encrypt 인증서).
-- **브라우저**(어드민 콘솔·홈페이지)는 Cloudflare 를 거칩니다. 어드민 콘솔·홈페이지는 Cloudflare Workers, 이미지는 R2(`cdn.fillsa.com`)에서 제공합니다.
-- **nginx** 가 도메인별로 `app-api`·`admin-api`·`dozzle`(로그 뷰어)로 분기합니다.
-- **DB** 는 VM 과 같은 VCN 의 매니지드 MySQL(사설 IP 전용)이고, **Redis** 는 VM 안 컨테이너입니다.
-
 > 그림 원본: [`docs/images/architecture.svg`](docs/images/architecture.svg)
 
 ## 주요 기능
