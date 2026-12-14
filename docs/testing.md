@@ -73,7 +73,7 @@ fun isViewQuoteData() = completed || likeYn == "Y" || hasAnswer()
 
 1. **Redis 확보** — GitHub Actions `services:` 로 Redis 컨테이너를 띄우거나, testcontainers 를 도입한다. 후자가 로컬 실행 편의까지 함께 해결한다
 2. **알려진 실패 2건 정리** — 위 참고
-3. (선택) **마이그레이션 검증** — 테스트는 H2 라 Flyway 스크립트가 검증되지 않는다. testcontainers 로 MySQL 을 띄우면 이 공백도 메울 수 있다(`docs/flyway-adoption.md`)
+3. (선택) **마이그레이션 검증** — 테스트는 H2 라 Flyway 스크립트가 검증되지 않는다. testcontainers 로 MySQL 을 띄우면 이 공백도 메울 수 있다(`fillsa-wiki raw/api/fillsa_api-docs/flyway-adoption.md`)
 
 1·2 만 해소되면 `-x test` 를 뗄 수 있다.
 

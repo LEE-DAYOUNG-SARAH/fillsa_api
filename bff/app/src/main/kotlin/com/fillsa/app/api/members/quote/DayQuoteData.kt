@@ -14,7 +14,7 @@ import java.time.LocalDateTime
  * 주간 조회(`weekly`)의 days[] 원소와 단일 날짜 조회(`daily`)의 응답이 동일한 형태를 쓴다.
  * 클라이언트가 같은 모델·같은 파서를 재사용하도록 하기 위함이다.
  *
- * 미래 날짜는 문장·질문을 내려주지 않는다 (docs/home-renewal-api-plan.md §5-1).
+ * 미래 날짜는 문장·질문을 내려주지 않는다 (fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §5-1).
  */
 data class DayQuoteData(
     @Schema(description = "명언 일자", required = true, example = "2026-09-03")

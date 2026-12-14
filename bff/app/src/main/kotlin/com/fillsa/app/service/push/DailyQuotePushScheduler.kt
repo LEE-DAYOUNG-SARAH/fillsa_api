@@ -11,7 +11,7 @@ import java.time.LocalDate
 
 /**
  * 일별 명언 푸시 스케줄러 — 매일 09:00 KST, 푸시 동의한 iOS 디바이스 대상.
- * (안드로이드는 앱 로컬 알림 유지 — docs/ios-apple-login-push-plan.md §6)
+ * (안드로이드는 앱 로컬 알림 유지 — fillsa-wiki raw/api/fillsa_api-docs/ios-apple-login-push-plan.md §6)
  * VM 1대 · 컨테이너 1개 구성이라 분산락 없이 @Scheduled 로 충분하다.
  */
 @Component

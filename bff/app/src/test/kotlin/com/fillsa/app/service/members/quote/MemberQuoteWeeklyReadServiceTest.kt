@@ -16,7 +16,7 @@ import java.time.LocalDate
 
 /**
  * 홈 상단 롤링 7일 조회(weekly) + 단일 날짜 조회(dailyQuoteV2) 검증.
- * 사양: docs/home-renewal-api-plan.md §3-1, §3-3
+ * 사양: fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §3-1, §3-3
  */
 @SpringBootTest
 @ActiveProfiles("test")

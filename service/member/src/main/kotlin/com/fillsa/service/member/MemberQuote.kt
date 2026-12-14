@@ -46,7 +46,7 @@ class MemberQuote(
     @Column(nullable = false)
     var todayCompleted: Boolean = false,
 
-    /** 오늘의 질문 답변 (최대 1000자). 필사 완료·연속에는 반영하지 않는다 — docs/home-renewal-api-plan.md §11-1 */
+    /** 오늘의 질문 답변 (최대 1000자). 필사 완료·연속에는 반영하지 않는다 — fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §11-1 */
     @Column(nullable = true, length = 1000)
     var answer: String? = null,
 
@@ -127,7 +127,7 @@ class MemberQuote(
 
     /**
      * 조회 응답에 실어줄 대상인지. '필사 완료' 판정과는 별개다.
-     * 답변만 작성한 날도 응답에 포함되어야 한다 — docs/home-renewal-api-plan.md §5-2
+     * 답변만 작성한 날도 응답에 포함되어야 한다 — fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §5-2
      */
     fun isViewQuoteData() = completed || likeYn == "Y" || hasAnswer()
 }

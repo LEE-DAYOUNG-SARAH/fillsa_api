@@ -37,7 +37,7 @@ class MemberMonthlyQuoteResponseV2 (
             @Schema(description = "좋아요 여부", example = "Y/N", required = true)
             val likeYn: String,
 
-            // ↓ 캘린더 날짜 상세를 월간 응답에 통합하며 추가 (docs/home-renewal-api-plan.md §4)
+            // ↓ 캘린더 날짜 상세를 월간 응답에 통합하며 추가 (fillsa-wiki raw/api/fillsa_api-docs/home-renewal-api-plan.md §4)
 
             @Schema(description = "영문 명언")
             val engQuote: String?,

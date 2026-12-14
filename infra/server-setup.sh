@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fillsa-vm(OCI A1, Ubuntu) 최초 부트스트랩 스크립트 — docs/deploy-plan.md §6
+# fillsa-vm(OCI A1, Ubuntu) 최초 부트스트랩 스크립트 — fillsa-wiki raw/api/fillsa_api-docs/deploy-plan.md §6
 # VM 재생성 시 이 스크립트 1회 실행으로 배포 가능한 상태를 복원한다. (멱등)
 #
 # 실행 후 수동 확인 사항:
