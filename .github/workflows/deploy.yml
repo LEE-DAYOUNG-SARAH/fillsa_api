@@ -54,14 +54,14 @@ jobs:
           build-args: MODULE=admin
           tags: fillsaapp/fillsa-admin:main-${{ github.run_number }}
 
-      # 5) nginx conf 전송 (infra/nginx/default.conf → ~/app/nginx/default.conf)
+      # 5) nginx conf 전송 (infra/nginx/{default.conf,tls-ssl.inc} → ~/app/nginx/)
       - name: Copy nginx conf
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "infra/nginx/default.conf"
+          source: "infra/nginx/default.conf,infra/nginx/tls-ssl.inc"
           target: "/home/${{ secrets.EC2_USERNAME }}/app/nginx"
           strip_components: 2
 
@@ -165,20 +165,66 @@ jobs:
               --log-opt max-size=10m --log-opt max-file=2 \
               amir20/dozzle:v10.7.2
 
-            # nginx (80 수신, server_name 으로 app/admin 분기)
-            # 컨테이너 재생성으로 IP 가 바뀌므로 매 배포마다 reload 로 재해석한다
-            if docker ps --format '{{.Names}}' | grep -q '^fillsa-nginx$'; then
-              docker exec fillsa-nginx nginx -s reload
+            # nginx (80/443 수신, server_name 으로 app/admin/logs 분기)
+            # - 443 은 Let's Encrypt 인증서가 있을 때만 켜진다(tls.d/ssl.inc 스위치 — infra/nginx/default.conf 주석)
+            # - 컨테이너 재생성으로 앱 IP 가 바뀌므로 매 배포마다 reload 로 재해석한다
+            # - 443 포트·인증서 볼륨이 없는 구 컨테이너(80 전용)면 한 번 재생성한다
+            mkdir -p ~/app/nginx/tls.d ~/app/letsencrypt ~/app/certbot-www
+            CERT_DIR=$HOME/app/letsencrypt/live/fillsa
+            # certbot 컨테이너가 root 로 만든 live/ 는 700 이라 배포 유저가 못 본다 → sudo 로 확인
+            has_cert() { sudo test -f "$CERT_DIR/fullchain.pem"; }
+            if has_cert; then
+              cp ~/app/nginx/tls-ssl.inc ~/app/nginx/tls.d/ssl.inc
             else
+              rm -f ~/app/nginx/tls.d/ssl.inc
+            fi
+
+            nginx_run() {
               docker rm -f fillsa-nginx 2>/dev/null || true
               docker run -d \
                 --name fillsa-nginx \
                 --network fillsa-net \
                 --restart unless-stopped \
-                -p 80:80 \
+                -p 80:80 -p 443:443 \
                 -v $HOME/app/nginx:/etc/nginx/conf.d:ro \
+                -v $HOME/app/letsencrypt:/etc/letsencrypt:ro \
+                -v $HOME/app/certbot-www:/var/www/certbot:ro \
                 nginx:alpine
+            }
+            nginx_reload() {
+              if docker exec fillsa-nginx nginx -t; then
+                docker exec fillsa-nginx nginx -s reload
+              else
+                # 설정 오류(예: 인증서 파일 문제)면 443 스위치를 내리고 80 만으로 되돌린다
+                echo "nginx -t 실패 — 443 스위치를 끄고 다시 로드"
+                rm -f ~/app/nginx/tls.d/ssl.inc
+                docker exec fillsa-nginx nginx -t && docker exec fillsa-nginx nginx -s reload
+              fi
+            }
+            if docker ps --format '{{.Names}}' | grep -q '^fillsa-nginx$' \
+               && docker inspect -f '{{json .HostConfig.PortBindings}}' fillsa-nginx | grep -q '443/tcp'; then
+              nginx_reload
+            else
+              nginx_run
             fi
+
+            # Let's Encrypt 인증서 (api / admin-api / logs, cert-name fillsa)
+            # - 최초 1회: 없으면 HTTP-01(webroot)로 발급 → 443 스위치 켜고 reload
+            #   Cloudflare 프록시(Flexible) 상태에서도 챌린지가 origin 80 으로 전달돼 발급된다
+            # - 갱신: 호스트 crontab(매일 04:23)이 certbot renew → nginx reload
+            # - 실패해도 배포는 계속한다(80/Flexible 경로는 그대로 동작)
+            CERTBOT="docker run --rm -v $HOME/app/letsencrypt:/etc/letsencrypt -v $HOME/app/certbot-www:/var/www/certbot certbot/certbot:latest"
+            if ! has_cert; then
+              sleep 3
+              $CERTBOT certonly --webroot -w /var/www/certbot --cert-name fillsa \
+                -d api.fillsa.com -d admin-api.fillsa.com -d logs.fillsa.com \
+                --agree-tos --register-unsafely-without-email -n \
+                && cp ~/app/nginx/tls-ssl.inc ~/app/nginx/tls.d/ssl.inc \
+                && nginx_reload \
+                || echo "⚠️ 인증서 발급 실패 — 443 미적용, 80 만 동작"
+            fi
+            ( crontab -l 2>/dev/null | grep -v 'fillsa-cert-renew'; \
+              echo "23 4 * * * $CERTBOT renew -q && docker exec fillsa-nginx nginx -s reload # fillsa-cert-renew" ) | crontab -
 
             # 헬스체크 (앱·어드민 둘 다 200 이어야 성공)
             APP=000; ADMIN=000
@@ -189,4 +235,7 @@ jobs:
               sleep 5
             done
             echo "health: app=$APP admin=$ADMIN"
+            # 443 직접 확인(정보용 — 실패해도 배포는 성공 처리. 판정은 80 기준)
+            TLS=$(curl -s -o /dev/null -w '%{http_code}' --resolve api.fillsa.com:443:127.0.0.1 https://api.fillsa.com/actuator/health || true)
+            echo "health(443): app=$TLS"
             [ "$APP" = "200" ] && [ "$ADMIN" = "200" ]
