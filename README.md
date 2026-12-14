@@ -18,7 +18,7 @@ Fillsa API는 필사(Fillsa) 서비스의 백엔드입니다. Kotlin + Spring Bo
 
 ## 서버 아키텍처
 
-<img width="1100" alt="필사 서버 아키텍처 (2026-12)" src="docs/images/architecture.png" />
+<img width="1100" alt="필사 서버 아키텍처" src="docs/images/architecture.png" />
 
 > 그림 원본: [`docs/images/architecture.svg`](docs/images/architecture.svg)
 
