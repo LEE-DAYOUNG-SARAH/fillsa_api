@@ -1,106 +1,106 @@
 # Fillsa API
 
-Fillsa API는 Kotlin 기반의 Spring Boot 애플리케이션으로, Fillsa 서비스의 백엔드를 담당합니다.
-회원 관리, 명언 제공, 공지사항 등의 기능을 위한 RESTful API를 제공하며, JWT 기반 인증과 외부 OAuth 로그인 연동을 지원합니다.
+Fillsa API는 필사(Fillsa) 서비스의 백엔드입니다. Kotlin + Spring Boot 기반 멀티모듈 프로젝트로,
+모바일 앱용 API(`bff:app`)와 어드민 콘솔용 API(`bff:admin`)를 각각의 애플리케이션(BFF)으로 제공합니다.
 
 ## 기술 스택
 
-- **Language**: Kotlin 1.9
-- **Framework**: Spring Boot 3
-- **Database**: TiDB (MySQL 호환), Redis
-- **ORM**: Spring Data JPA
-- **Authentication**: JWT, OAuth 2.0
-- **Documentation**: Swagger/OpenAPI
-- **Build Tool**: Gradle
-- **Containerization**: Docker
+- **Language**: Kotlin 1.9.25 (JDK 17)
+- **Framework**: Spring Boot 3.4.4, Spring Data JPA, Spring Security
+- **Database**: MySQL (OCI MySQL HeatWave), Redis
+- **Schema Migration**: Flyway
+- **Authentication**: JWT, OAuth 2.0 (Google · Kakao · Apple)
+- **Push**: Firebase Cloud Messaging
+- **Storage**: Cloudflare R2 (S3 호환)
+- **Infra**: OCI VM + Docker, nginx, Cloudflare (DNS · Workers · R2)
+- **CI/CD**: GitHub Actions
+- **Documentation**: Swagger/OpenAPI (springdoc)
 
 ## 서버 아키텍처
-<img width="1077" alt="스크린샷 2025-06-13 오후 5 26 04" src="https://github.com/user-attachments/assets/2da0f777-49fd-499b-a24d-a42fed7cfe6a" />
-<br>
+
+<img width="1100" alt="필사 서버 아키텍처 (2026-12)" src="docs/images/architecture.png" />
+
+> 그림 원본: [`docs/images/architecture.svg`](docs/images/architecture.svg)
 
 ## 주요 기능
 
-- Kotlin 1.9 & Spring Boot 3
-- JWT 기반 인증 및 OAuth 로그인 지원
-- 회원, 명언, 공지사항 관련 CRUD API 제공
-- AWS S3를 통한 파일 저장
-- Redis를 활용한 캐시 및 토큰 관리
-- Spring Data JPA 기반 TiDB 연동 (MySQL 드라이버·방언 사용)
+- JWT 기반 인증 및 OAuth 로그인 (Google · Kakao · Apple)
+- 오늘의 명언 · 필사 기록 · 연속 필사 · 캘린더 API (앱)
+- 명언 배정 · 회원 · 공지 · 팝업 · 앱 버전 · 캐시 관리 API (어드민)
+- 일별 명언 푸시 알림 (FCM)
+- Cloudflare R2 를 통한 이미지 저장
+- Redis 를 활용한 명언 캐시 및 리프레시 토큰 관리
+- Flyway 기반 스키마 관리 (`bff:app` 이 소유)
 - Swagger/OpenAPI 문서 제공
-- Docker 기반 배포 지원
-
-## 시작하기
-
-### 전제 조건
-
-- JDK 17 이상
-- Docker (선택사항)
-
-### 빌드 및 실행
-
-1. **프로젝트 빌드**
-   ```bash
-   ./gradlew build
-   ```
-
-2. **로컬 실행**
-   ```bash
-   ./gradlew bootRun
-   ```
-
-3. **Docker로 실행**
-   ```bash
-   docker build -t fillsa_api .
-   docker run -p 8080:8080 fillsa_api
-   ```
-
-4. **테스트 실행**
-   ```bash
-   ./gradlew test
-   ```
-
-## API 문서
-
-애플리케이션 실행 후 다음 URL에서 API 문서를 확인할 수 있습니다:
-
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
 ## 프로젝트 구조 (멀티모듈 BFF)
 
 ```
 fillsa_api/                  # 루트(애그리게이터) — settings.gradle.kts / build.gradle.kts
-├── util/                    # 전 모듈 공통 (응답 래퍼, 공통 예외, BaseEntity 등)
-├── service/                 # 도메인 로직 모듈 (Entity/Repository/Service, 컨트롤러 없음)
+├── util/                    # 전 모듈 공통 (BaseEntity, 공통 예외 등)
+├── service/                 # 도메인 코어 — Entity + JpaRepository (앱·어드민 공유)
 │   ├── member/
 │   ├── quote/               # 명언(필사 콘텐츠)
 │   ├── notice/
 │   ├── popup/
 │   ├── appVersion/
 │   └── admin/               # 어드민 계정(별도 admins 테이블)
-└── bff/                     # 프론트별 BFF (부팅 가능한 Spring Boot 앱)
-    ├── app/                 # 기존 모바일 앱 API (현재 기존 코드 전체 보유, :8080)
-    └── admin/               # 필사 어드민 API (:8081)
+├── bff/                     # 프론트별 BFF (각각 부팅 가능한 Spring Boot 앱)
+│   ├── app/                 # 모바일 앱 API (:8080)
+│   └── admin/               # 어드민 콘솔 API (:8081)
+├── infra/                   # nginx 설정, VM 초기 셋업 스크립트
+└── docs/                    # admin-api.yaml(OpenAPI 계약), 설계·마이그레이션 문서
 ```
 
-> 의존 방향: `bff:*` → `service:*` → `util` (단방향).
-> 도메인 로직은 `bff:app` 에서 `service:*` 로 점진 추출합니다.
+> 의존 방향: `bff:*` → `service:*` → `util` (단방향). 코드 컨벤션과 레이어 규칙은 [`AGENTS.md`](AGENTS.md) 참고.
 
-### 빌드/실행 (멀티모듈)
+## 시작하기
+
+### 전제 조건
+
+- JDK 17 이상
+- Docker (테스트용 Redis 실행)
+- 앱 로컬 설정 파일 `bff/app/src/main/resources/application-local.yml` — git 에 올리지 않으므로(gitignore) 별도로 받아서 배치합니다.
+  - 어드민은 `application.yml` 안의 `local` 프로필(H2 인메모리)로 별도 파일 없이 뜹니다.
+
+### 빌드 및 실행
 
 ```bash
-./gradlew build                 # 전체 모듈 빌드
-./gradlew :bff:app:bootRun      # 앱 BFF 실행 (8080)
-./gradlew :bff:admin:bootRun    # 어드민 BFF 실행 (8081, 로컬은 H2)
+./gradlew build -x test                                        # 전체 모듈 빌드
+./gradlew :bff:app:bootRun --args='--spring.profiles.active=local'    # 앱 API (8080)
+./gradlew :bff:admin:bootRun --args='--spring.profiles.active=local'  # 어드민 API (8081, H2)
 ```
 
-## 환경 설정
+### 테스트
 
-설정 파일은 다음 위치에 있습니다:
-- 메인 설정: `src/main/resources/application.yml`
-- 테스트 설정: `src/test/resources/application-test.yml`
+테스트 프로필(`application-test.yml`)은 H2 인메모리 DB 와 **Redis `localhost:6380`** 을 사용합니다. 테스트 전에 Redis 를 띄워 주세요.
 
-환경별 설정은 `application-{profile}.yml` 형태로 관리됩니다.
+```bash
+docker run -d --rm --name fillsa-test-redis -p 6380:6379 redis:7-alpine
+./gradlew :bff:app:test
+docker stop fillsa-test-redis
+```
+
+> `JwtTokenProviderTest` 는 `local` 프로필이라 로컬 MySQL 이 필요합니다. 로컬 MySQL 이 없으면 이 테스트 1건은 실패합니다.
+
+## API 문서
+
+| 대상 | 로컬 |
+|------|------|
+| 어드민 API | `http://localhost:8081/swagger-ui.html` |
+| 어드민 API 계약 (OpenAPI) | [`docs/admin-api.yaml`](docs/admin-api.yaml) |
+| 앱 API | 프로필의 `springdoc.swagger-ui.path` 설정을 따릅니다 |
+
+## 배포
+
+`main` 브랜치에 머지되면 GitHub Actions(`.github/workflows/deploy.yml`)가 배포합니다.
+
+1. Gradle 빌드 → Docker 이미지(`fillsa-app`, `fillsa-admin`, amd64/arm64) 빌드·푸시
+2. nginx 설정 전송 → OCI VM 에서 컨테이너 재기동
+3. Let's Encrypt 인증서 확인(없으면 발급, 매일 자동 갱신)
+4. 헬스체크(app·admin 모두 200)
+
+운영 설정(`application-prod.yml`)은 GitHub Secrets(`PROD_YML_APP`, `PROD_YML_ADMIN`, base64)로 관리하며 배포 시 서버에 배치됩니다.
 
 ## 라이선스
 
