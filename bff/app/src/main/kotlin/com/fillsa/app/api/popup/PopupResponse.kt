@@ -17,7 +17,13 @@ data class PopupResponse(
     val content: String,
 
     @Schema(description = "팝업 이미지 url", required = false)
-    val imageUrl: String?
+    val imageUrl: String?,
+
+    @Schema(description = "팝업 이미지 탭 시 이동 종류 (NONE: 이동 없음, DEEPLINK: 앱 내부 화면, EXTERNAL: 외부 브라우저)", required = true)
+    val linkType: Popup.LinkType,
+
+    @Schema(description = "이동 주소 (DEEPLINK: 앱 딥링크 URI, EXTERNAL: https URL, NONE: null)", required = false)
+    val linkUrl: String?,
 ) {
     companion object {
         fun from(popup: Popup): PopupResponse {
@@ -26,7 +32,9 @@ data class PopupResponse(
                 popupType = popup.popupType,
                 title = popup.title,
                 content = popup.content,
-                imageUrl = popup.imageUrl
+                imageUrl = popup.imageUrl,
+                linkType = popup.linkType,
+                linkUrl = popup.linkUrl,
             )
         }
     }

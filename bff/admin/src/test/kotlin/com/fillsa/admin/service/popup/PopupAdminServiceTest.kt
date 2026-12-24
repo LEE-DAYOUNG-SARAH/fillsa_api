@@ -186,4 +186,96 @@ class PopupAdminServiceTest @Autowired constructor(
             .isInstanceOf(BusinessException::class.java)
             .hasFieldOrPropertyWithValue("errorCode", ErrorCode.NOT_FOUND)
     }
+
+    // ----- 탭 이동 링크 -----
+
+    private fun saveRequest(
+        popupType: Popup.PopupType = Popup.PopupType.EVENT,
+        linkType: Popup.LinkType = Popup.LinkType.NONE,
+        linkUrl: String? = null,
+    ) = PopupSaveRequest(
+        popupType = popupType,
+        title = "링크 팝업",
+        content = "내용",
+        startDateTime = LocalDateTime.of(2026, 6, 1, 0, 0),
+        endDateTime = LocalDateTime.of(2026, 6, 10, 0, 0),
+        isActive = true,
+        linkType = linkType,
+        linkUrl = linkUrl,
+    )
+
+    @Test
+    fun `링크 - 생략하면 NONE, linkUrl null`() {
+        val created = sut.create(saveRequest())
+
+        assertThat(created.linkType).isEqualTo(Popup.LinkType.NONE)
+        assertThat(created.linkUrl).isNull()
+    }
+
+    @Test
+    fun `링크 - NONE 인데 linkUrl 이 와도 null 로 저장`() {
+        val created = sut.create(saveRequest(linkType = Popup.LinkType.NONE, linkUrl = "https://fillsa.com"))
+
+        assertThat(created.linkUrl).isNull()
+        assertThat(popupAdminRepository.findById(created.popupSeq).get().linkUrl).isNull()
+    }
+
+    @Test
+    fun `링크 - DEEPLINK 는 앱 스킴 URI 로 저장 (앞뒤 공백 제거)`() {
+        val created = sut.create(saveRequest(linkType = Popup.LinkType.DEEPLINK, linkUrl = "  fillsa://calendar?date=2026-12-24  "))
+
+        assertThat(created.linkType).isEqualTo(Popup.LinkType.DEEPLINK)
+        assertThat(created.linkUrl).isEqualTo("fillsa://calendar?date=2026-12-24")
+    }
+
+    @Test
+    fun `링크 - EXTERNAL 은 https URL 로 저장`() {
+        val created = sut.create(saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = "https://fillsa.com/event?id=1"))
+
+        assertThat(created.linkType).isEqualTo(Popup.LinkType.EXTERNAL)
+        assertThat(created.linkUrl).isEqualTo("https://fillsa.com/event?id=1")
+    }
+
+    @Test
+    fun `링크 - 수정으로 링크를 바꾸고 NONE 으로 되돌릴 수 있다`() {
+        val created = sut.create(saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = "https://fillsa.com"))
+
+        val changed = sut.update(created.popupSeq, saveRequest(linkType = Popup.LinkType.DEEPLINK, linkUrl = "fillsa://home"))
+        assertThat(changed.linkType).isEqualTo(Popup.LinkType.DEEPLINK)
+        assertThat(changed.linkUrl).isEqualTo("fillsa://home")
+
+        val cleared = sut.update(created.popupSeq, saveRequest(linkType = Popup.LinkType.NONE))
+        assertThat(cleared.linkType).isEqualTo(Popup.LinkType.NONE)
+        assertThat(cleared.linkUrl).isNull()
+    }
+
+    @Test
+    fun `링크 - 잘못된 입력은 400(INVALID_VALUE)`() {
+        val invalidCases = listOf(
+            saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = null),                     // URL 누락
+            saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = "   "),                    // 공백
+            saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = "http://fillsa.com"),      // https 아님
+            saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = "javascript:alert(1)"),
+            saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = "https://"),               // 호스트 없음
+            saveRequest(linkType = Popup.LinkType.DEEPLINK, linkUrl = "https://fillsa.com"),     // 웹 스킴은 딥링크 아님
+            saveRequest(linkType = Popup.LinkType.DEEPLINK, linkUrl = "javascript://x"),
+            saveRequest(linkType = Popup.LinkType.DEEPLINK, linkUrl = "calendar"),               // 스킴 없음
+            saveRequest(linkType = Popup.LinkType.EXTERNAL, linkUrl = "https://fillsa.com/" + "a".repeat(500)), // 500자 초과
+            saveRequest(popupType = Popup.PopupType.VERSION_UPDATE, linkType = Popup.LinkType.DEEPLINK, linkUrl = "fillsa://home"),
+        )
+
+        invalidCases.forEach { request ->
+            assertThatThrownBy { sut.create(request) }
+                .`as`("linkType=${request.linkType}, linkUrl=${request.linkUrl}, popupType=${request.popupType}")
+                .isInstanceOf(BusinessException::class.java)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_VALUE)
+        }
+    }
+
+    @Test
+    fun `링크 - VERSION_UPDATE 라도 NONE 이면 저장된다`() {
+        val created = sut.create(saveRequest(popupType = Popup.PopupType.VERSION_UPDATE, linkType = Popup.LinkType.NONE))
+
+        assertThat(created.linkType).isEqualTo(Popup.LinkType.NONE)
+    }
 }

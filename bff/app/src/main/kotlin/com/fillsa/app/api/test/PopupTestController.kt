@@ -21,7 +21,9 @@ class PopupTestController {
             popupType = Popup.PopupType.EVENT,
             title = "크리스마스 이벤트",
             content = "2025 크리스마스 이벤트에 참여해보세요. \r\n 자세한 사항은 공지사항을 확인해주세요.",
-            imageUrl = null
+            imageUrl = null,
+            linkType = Popup.LinkType.NONE,
+            linkUrl = null,
         )
     )
 }
