@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -32,6 +33,48 @@ class MemberStreakAdminServiceTest @Autowired constructor(
         assertThat(page.content[0].nickname).isEqualTo("높은연속")
         assertThat(page.content[1].nickname).isEqualTo("낮은연속")
         assertThat(page.page.totalElements).isEqualTo(2)
+    }
+
+    @Test
+    fun `목록 - 기본 정렬은 화면 표시값(보정된 currentStreak) 기준 - 끊긴 연속은 0 으로 취급해 아래로`() {
+        val stale = adminFixtures.member(nickname = "끊긴연속")
+        val active = adminFixtures.member(nickname = "진행중")
+        // DB 원본은 끊긴 쪽이 더 크지만, 마지막 작성이 오래전이라 화면엔 0
+        adminFixtures.memberStreak(stale, currentStreak = 4, maxStreak = 8, lastWrittenDate = LocalDate.now().minusDays(30))
+        adminFixtures.memberStreak(active, currentStreak = 2, maxStreak = 11, lastWrittenDate = LocalDate.now().minusDays(1))
+
+        val page = sut.list(PageRequest.of(0, 10), null)
+
+        assertThat(page.content.map { it.nickname }).containsExactly("진행중", "끊긴연속")
+        assertThat(page.content.map { it.currentStreak }).containsExactly(2, 0)
+    }
+
+    @Test
+    fun `목록 - 현재 연속이 같으면 마지막 작성일 최신순`() {
+        val older = adminFixtures.member(nickname = "어제작성")
+        val newer = adminFixtures.member(nickname = "오늘작성")
+        val brokenOld = adminFixtures.member(nickname = "오래전끊김")
+        val brokenRecent = adminFixtures.member(nickname = "최근끊김")
+        adminFixtures.memberStreak(older, currentStreak = 5, maxStreak = 5, lastWrittenDate = LocalDate.now().minusDays(1))
+        adminFixtures.memberStreak(newer, currentStreak = 5, maxStreak = 5, lastWrittenDate = LocalDate.now())
+        adminFixtures.memberStreak(brokenOld, currentStreak = 9, maxStreak = 9, lastWrittenDate = LocalDate.now().minusDays(100))
+        adminFixtures.memberStreak(brokenRecent, currentStreak = 1, maxStreak = 1, lastWrittenDate = LocalDate.now().minusDays(3))
+
+        val page = sut.list(PageRequest.of(0, 10), null)
+
+        assertThat(page.content.map { it.nickname }).containsExactly("오늘작성", "어제작성", "최근끊김", "오래전끊김")
+    }
+
+    @Test
+    fun `목록 - sort=currentStreak,desc 를 명시해도 보정치 기준으로 정렬`() {
+        val stale = adminFixtures.member(nickname = "끊긴연속")
+        val active = adminFixtures.member(nickname = "진행중")
+        adminFixtures.memberStreak(stale, currentStreak = 4, maxStreak = 4, lastWrittenDate = LocalDate.now().minusDays(30))
+        adminFixtures.memberStreak(active, currentStreak = 2, maxStreak = 2, lastWrittenDate = LocalDate.now())
+
+        val page = sut.list(PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "currentStreak")), null)
+
+        assertThat(page.content.map { it.nickname }).containsExactly("진행중", "끊긴연속")
     }
 
     @Test
