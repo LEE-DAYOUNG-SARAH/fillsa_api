@@ -2,7 +2,6 @@ package com.fillsa.admin.service.memberstreak
 
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
-import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import com.fillsa.admin.common.dto.PageEnvelope
@@ -16,10 +15,18 @@ class MemberStreakAdminService(
     @Transactional(readOnly = true)
     fun list(pageable: Pageable, keyword: String?): PageEnvelope<MemberStreakListItem> {
         val today = LocalDate.now()
-        val page = memberStreakAdminRepository.search(
-            keyword = keyword?.takeIf { it.isNotBlank() },
-            pageable = withDefaultSort(pageable),
-        )
+        val normalizedKeyword = keyword?.takeIf { it.isNotBlank() }
+        val page = if (isCurrentStreakSort(pageable)) {
+            // 기본 정렬 · currentStreak 정렬은 화면 표시값(보정치) 기준 → 동률이면 마지막 작성일 최신순
+            memberStreakAdminRepository.searchOrderByCurrentStreak(
+                keyword = normalizedKeyword,
+                today = today,
+                yesterday = today.minusDays(1),
+                pageable = PageRequest.of(pageable.pageNumber, pageable.pageSize),
+            )
+        } else {
+            memberStreakAdminRepository.search(keyword = normalizedKeyword, pageable = pageable)
+        }
 
         return PageEnvelope.from(page) { memberStreak -> MemberStreakListItem.from(memberStreak, today) }
     }
@@ -37,10 +44,7 @@ class MemberStreakAdminService(
         )
     }
 
-    private fun withDefaultSort(pageable: Pageable): Pageable =
-        if (pageable.sort.isSorted) {
-            pageable
-        } else {
-            PageRequest.of(pageable.pageNumber, pageable.pageSize, Sort.by(Sort.Direction.DESC, "currentStreak"))
-        }
+    /** 정렬 미지정(기본) 이거나 currentStreak 로 정렬을 요청한 경우. */
+    private fun isCurrentStreakSort(pageable: Pageable): Boolean =
+        pageable.sort.isUnsorted || pageable.sort.getOrderFor("currentStreak") != null
 }

@@ -679,7 +679,7 @@ paths:
     get:
       tags: [member-streaks]
       operationId: getMemberStreaks
-      summary: 연속 필사 랭킹 (기본 정렬 currentStreak,desc)
+      summary: 연속 필사 랭킹 (기본 정렬 currentStreak,desc — 화면 표시값(끊긴 연속은 0) 기준, 동률이면 lastWrittenDate 최신순)
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
