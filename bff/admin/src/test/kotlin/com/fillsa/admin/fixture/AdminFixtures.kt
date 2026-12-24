@@ -164,6 +164,7 @@ class AdminFixtures(
         likeYn: String = "N",
         completed: Boolean = false,
         todayCompleted: Boolean = false,
+        answer: String? = null,
     ): MemberQuote = memberQuoteAdminRepository.save(
         MemberQuote(
             member = member,
@@ -175,6 +176,7 @@ class AdminFixtures(
             likeYn = likeYn,
             completed = completed,
             todayCompleted = todayCompleted,
+            answer = answer,
         ),
     )
 

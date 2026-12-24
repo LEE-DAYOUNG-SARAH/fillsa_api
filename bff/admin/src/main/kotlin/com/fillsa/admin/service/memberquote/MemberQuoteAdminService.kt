@@ -43,6 +43,17 @@ class MemberQuoteAdminService(
         return MemberQuoteDetailResponse.from(memberQuote, assignedCount)
     }
 
+    /** 필사 기록 상단 요약. date 가 없으면 오늘. */
+    @Transactional(readOnly = true)
+    fun summary(date: LocalDate?): MemberQuoteSummaryResponse {
+        val target = date ?: LocalDate.now()
+        return MemberQuoteSummaryResponse.of(
+            date = target,
+            completedMemberCount = memberQuoteAdminRepository.countTodayCompletedMembersByDate(target),
+            answeredMemberCount = memberQuoteAdminRepository.countAnsweredMembersByDate(target),
+        )
+    }
+
     /**
      * quoteDate 는 MemberQuote 엔티티의 직접 필드가 아니라 dailyQuote 연관관계를 거친 값이라
      * Pageable 의 sort 프로퍼티명(quoteDate)을 JPA 경로(dailyQuote.quoteDate)로 치환해야 한다.

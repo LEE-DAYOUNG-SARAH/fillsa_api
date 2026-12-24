@@ -60,4 +60,29 @@ interface MemberQuoteAdminQueryRepository : JpaRepository<MemberQuote, Long> {
         """,
     )
     fun findDetailByMemberQuoteSeq(@Param("memberQuoteSeq") memberQuoteSeq: Long): MemberQuote?
+
+    /** 특정 날짜(quoteDate)에 실시간 완료(TODAY_COMPLETED = true)한 회원 수 — 대시보드 "오늘 필사 완료"와 같은 기준. */
+    @Query(
+        """
+        select count(distinct mq.member.memberSeq)
+        from MemberQuote mq
+            join mq.dailyQuote dq
+        where dq.quoteDate = :date
+            and mq.todayCompleted = true
+        """,
+    )
+    fun countTodayCompletedMembersByDate(@Param("date") date: LocalDate): Long
+
+    /** 특정 날짜(quoteDate)의 오늘의 질문에 답변한 회원 수 (공백만 있는 답변 제외). */
+    @Query(
+        """
+        select count(distinct mq.member.memberSeq)
+        from MemberQuote mq
+            join mq.dailyQuote dq
+        where dq.quoteDate = :date
+            and mq.answer is not null
+            and trim(mq.answer) <> ''
+        """,
+    )
+    fun countAnsweredMembersByDate(@Param("date") date: LocalDate): Long
 }
