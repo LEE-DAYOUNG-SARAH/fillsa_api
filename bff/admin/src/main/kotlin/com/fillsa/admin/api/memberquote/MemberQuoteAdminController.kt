@@ -4,6 +4,7 @@ import com.fillsa.admin.common.dto.PageEnvelope
 import com.fillsa.admin.service.memberquote.MemberQuoteAdminService
 import com.fillsa.admin.service.memberquote.MemberQuoteDetailResponse
 import com.fillsa.admin.service.memberquote.MemberQuoteListItem
+import com.fillsa.admin.service.memberquote.MemberQuoteSummaryResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.data.domain.Pageable
@@ -31,6 +32,13 @@ class MemberQuoteAdminController(
         @RequestParam(required = false) completed: Boolean?,
     ): ResponseEntity<PageEnvelope<MemberQuoteListItem>> =
         ResponseEntity.ok(memberQuoteAdminService.list(pageable, keyword, quoteDate, completed))
+
+    @GetMapping("/summary")
+    @Operation(summary = "필사 기록 요약 (해당 날짜 필사 완료 회원 수 / 오늘의 질문 답변 회원 수, date 생략 시 오늘)")
+    fun getMemberQuoteSummary(
+        @RequestParam(required = false) date: LocalDate?,
+    ): ResponseEntity<MemberQuoteSummaryResponse> =
+        ResponseEntity.ok(memberQuoteAdminService.summary(date))
 
     @GetMapping("/{memberQuoteSeq}")
     @Operation(summary = "필사 기록 상세 (원문·타이핑·메모·이미지)")

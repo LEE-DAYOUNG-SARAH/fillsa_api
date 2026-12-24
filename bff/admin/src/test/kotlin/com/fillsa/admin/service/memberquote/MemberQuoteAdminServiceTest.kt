@@ -104,6 +104,46 @@ class MemberQuoteAdminServiceTest @Autowired constructor(
     }
 
     @Test
+    fun `목록 - 오늘의 질문 답변 여부(answerYn) - 답변 있으면 Y, 없거나 공백이면 N`() {
+        val member = adminFixtures.member()
+        val quote = adminFixtures.quote()
+        val answered = adminFixtures.memberQuote(member, adminFixtures.dailyQuote(quote, LocalDate.now()), answer = "답변")
+        val blank = adminFixtures.memberQuote(member, adminFixtures.dailyQuote(quote, LocalDate.now().minusDays(1)), answer = "  ")
+        val none = adminFixtures.memberQuote(member, adminFixtures.dailyQuote(quote, LocalDate.now().minusDays(2)))
+
+        val bySeq = sut.list(PageRequest.of(0, 10), null, null, null).content.associateBy { it.memberQuoteSeq }
+
+        assertThat(bySeq.getValue(answered.memberQuoteSeq).answerYn).isEqualTo("Y")
+        assertThat(bySeq.getValue(blank.memberQuoteSeq).answerYn).isEqualTo("N")
+        assertThat(bySeq.getValue(none.memberQuoteSeq).answerYn).isEqualTo("N")
+        assertThat(sut.detail(answered.memberQuoteSeq).answerYn).isEqualTo("Y")
+    }
+
+    @Test
+    fun `요약 - 해당 날짜 필사 완료 회원 수와 답변 회원 수 (다른 날짜·공백 답변 제외)`() {
+        val quote = adminFixtures.quote()
+        val today = adminFixtures.dailyQuote(quote, LocalDate.now())
+        val yesterday = adminFixtures.dailyQuote(quote, LocalDate.now().minusDays(1))
+        val m1 = adminFixtures.member()
+        val m2 = adminFixtures.member()
+        val m3 = adminFixtures.member()
+        adminFixtures.memberQuote(m1, today, todayCompleted = true, answer = "답변")
+        adminFixtures.memberQuote(m2, today, todayCompleted = true, answer = " ")
+        adminFixtures.memberQuote(m3, today, todayCompleted = false)
+        adminFixtures.memberQuote(m3, yesterday, todayCompleted = true, answer = "어제 답변")
+
+        val summary = sut.summary(null)
+
+        assertThat(summary.date).isEqualTo(LocalDate.now())
+        assertThat(summary.completedMemberCount).isEqualTo(2)
+        assertThat(summary.answeredMemberCount).isEqualTo(1)
+
+        val ySummary = sut.summary(LocalDate.now().minusDays(1))
+        assertThat(ySummary.completedMemberCount).isEqualTo(1)
+        assertThat(ySummary.answeredMemberCount).isEqualTo(1)
+    }
+
+    @Test
     fun `상세 - 회원·명언 정보와 배정 건수를 포함한다`() {
         val member = adminFixtures.member(nickname = "상세회원")
         val quote = adminFixtures.quote(korQuote = "상세 명언")
