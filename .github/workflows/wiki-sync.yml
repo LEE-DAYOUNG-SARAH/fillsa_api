@@ -1,0 +1,27 @@
+name: Wiki Sync
+
+# main push(= PR 머지 = 운영 배포) 시 private 위키 레포(fillsa-team/fillsa-wiki)에 신호만 보낸다.
+# 실제 위키 갱신(Claude)은 위키 레포의 sync-from-fillsa-api.yml 에서 돈다 —
+# 이 레포는 public 이라 Actions 로그에 위키 내용이 찍히면 안 되기 때문.
+# - 필요한 GH Secret: WIKI_DISPATCH_TOKEN (fine-grained PAT, fillsa-wiki 에 Contents: write)
+# - 커밋 메시지에 [skip wiki] 가 있으면 건너뛴다.
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  dispatch:
+    if: ${{ !contains(github.event.head_commit.message, '[skip wiki]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 위키 레포에 repository_dispatch 전송
+        env:
+          GH_TOKEN: ${{ secrets.WIKI_DISPATCH_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          gh api repos/fillsa-team/fillsa-wiki/dispatches \
+            -f event_type=fillsa-api-push \
+            -f "client_payload[before]=$BEFORE" \
+            -f "client_payload[after]=$AFTER"
