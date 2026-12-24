@@ -34,8 +34,24 @@ class Popup(
     var isActive: Boolean = true,
 
     @Column(length = 20)
-    var targetVersion: String? = null
+    var targetVersion: String? = null,
+
+    /** 팝업 이미지 탭 시 이동 종류. NONE 이면 이동하지 않는다. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    var linkType: LinkType = LinkType.NONE,
+
+    /** 이동 주소 — DEEPLINK 는 앱 딥링크 URI, EXTERNAL 은 https URL. NONE 이면 null. */
+    @Column(length = 500)
+    var linkUrl: String? = null,
 ) : BaseEntity() {
+    /** 팝업 탭 시 이동 방식. 앱은 DEEPLINK 를 앱 내 라우터로, EXTERNAL 을 외부 브라우저로 연다. */
+    enum class LinkType {
+        NONE,
+        DEEPLINK,
+        EXTERNAL,
+    }
+
     enum class PopupType() {
         NOTICE,
         VERSION_UPDATE,

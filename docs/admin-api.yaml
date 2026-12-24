@@ -885,6 +885,11 @@ components:
       type: string
       enum: [NOTICE, VERSION_UPDATE, EVENT]
 
+    PopupLinkType:
+      type: string
+      enum: [NONE, DEEPLINK, EXTERNAL]
+      description: 팝업 이미지 탭 시 이동 종류 — NONE 이동 없음 / DEEPLINK 앱 내부 화면 / EXTERNAL 외부 브라우저
+
     AdminRole:
       type: string
       enum: [SUPER, ADMIN, OPERATOR]
@@ -1210,12 +1215,24 @@ components:
           nullable: true
           maxLength: 20
           description: VERSION_UPDATE 타입일 때 대상 버전
+        linkType:
+          allOf:
+            - $ref: '#/components/schemas/PopupLinkType'
+          default: NONE
+          description: 생략하면 NONE. VERSION_UPDATE 팝업은 NONE 만 허용(그 외 400)
+        linkUrl:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: |
+            DEEPLINK 면 앱 딥링크 URI(예: fillsa://calendar), EXTERNAL 이면 https:// URL. 둘 다 필수.
+            NONE 이면 무시되어 null 로 저장된다. 형식이 맞지 않으면 400(INVALID_VALUE).
 
     PopupResponse:
       allOf:
         - $ref: '#/components/schemas/PopupSaveRequest'
         - type: object
-          required: [popupSeq, createdAt]
+          required: [popupSeq, linkType, createdAt]
           properties:
             popupSeq:
               type: integer

@@ -35,6 +35,7 @@ class PopupAdminService(
 
     @Transactional
     fun create(request: PopupSaveRequest): PopupResponse {
+        val link = PopupLinkPolicy.normalize(request.popupType, request.linkType, request.linkUrl)
         val popup = Popup(
             popupType = request.popupType,
             title = request.title,
@@ -44,6 +45,8 @@ class PopupAdminService(
             endDateTime = request.endDateTime,
             isActive = request.isActive,
             targetVersion = request.targetVersion,
+            linkType = link.type,
+            linkUrl = link.url,
         )
         val saved = popupAdminRepository.save(popup)
         return PopupResponse.from(saved)
@@ -52,6 +55,7 @@ class PopupAdminService(
     @Transactional
     fun update(popupSeq: Long, request: PopupSaveRequest): PopupResponse {
         val popup = getPopup(popupSeq)
+        val link = PopupLinkPolicy.normalize(request.popupType, request.linkType, request.linkUrl)
         popup.popupType = request.popupType
         popup.title = request.title
         popup.content = request.content
@@ -60,6 +64,8 @@ class PopupAdminService(
         popup.endDateTime = request.endDateTime
         popup.isActive = request.isActive
         popup.targetVersion = request.targetVersion
+        popup.linkType = link.type
+        popup.linkUrl = link.url
 
         return PopupResponse.from(popup)
     }

@@ -12,6 +12,10 @@ data class PopupSaveRequest(
     val endDateTime: LocalDateTime,
     val isActive: Boolean,
     val targetVersion: String? = null,
+    /** 팝업 이미지 탭 시 이동 종류. 생략하면 NONE. */
+    val linkType: Popup.LinkType = Popup.LinkType.NONE,
+    /** DEEPLINK: 앱 딥링크 URI, EXTERNAL: https URL. NONE 이면 무시(null 저장). */
+    val linkUrl: String? = null,
 )
 
 data class PopupActiveRequest(
@@ -28,6 +32,8 @@ data class PopupResponse(
     val endDateTime: LocalDateTime,
     val isActive: Boolean,
     val targetVersion: String?,
+    val linkType: Popup.LinkType,
+    val linkUrl: String?,
     val createdAt: LocalDateTime,
 ) {
     companion object {
@@ -41,6 +47,8 @@ data class PopupResponse(
             endDateTime = popup.endDateTime,
             isActive = popup.isActive,
             targetVersion = popup.targetVersion,
+            linkType = popup.linkType,
+            linkUrl = popup.linkUrl,
             createdAt = popup.createdAt,
         )
     }
