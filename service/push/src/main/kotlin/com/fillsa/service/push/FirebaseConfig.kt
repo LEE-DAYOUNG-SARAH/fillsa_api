@@ -1,4 +1,4 @@
-package com.fillsa.app.common.config
+package com.fillsa.service.push
 
 import com.google.auth.oauth2.GoogleCredentials
 import com.google.firebase.FirebaseApp

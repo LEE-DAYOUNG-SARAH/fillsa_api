@@ -39,6 +39,7 @@ dependencies {
     implementation(project(":service:notice"))
     implementation(project(":service:popup"))
     implementation(project(":service:member"))
+    implementation(project(":service:push"))
 
     // spring
     implementation("org.springframework.boot:spring-boot-starter-web:$springBootVersion")
@@ -83,9 +84,6 @@ dependencies {
     implementation("io.jsonwebtoken:jjwt-api:$jwtVersion")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:$jwtVersion")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jwtVersion")
-
-    // FCM (iOS 포함 푸시 발송 — Firebase 프로젝트에 APNs 키 등록 필요)
-    implementation("com.google.firebase:firebase-admin:9.3.0")
 
 
     // test
