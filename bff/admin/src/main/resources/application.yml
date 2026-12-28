@@ -58,6 +58,11 @@ cloud:
     bucket:
     public-url:
 
+# FCM 발송 설정 (어드민 수동 푸시) — bff:app 과 같은 서비스 계정 JSON(base64 또는 원문).
+# 비우면 정상 부팅하고 발송 API 만 503 으로 실패한다. 실값은 application-prod.yml(PROD_YML_ADMIN)에만 둔다.
+fcm:
+  service-account-json:
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

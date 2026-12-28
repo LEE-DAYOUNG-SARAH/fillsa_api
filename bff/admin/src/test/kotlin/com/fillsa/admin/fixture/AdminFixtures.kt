@@ -142,6 +142,8 @@ class AdminFixtures(
         appVersion: String = "1.0.0",
         osVersion: String = "14",
         activeYn: String = "Y",
+        pushToken: String? = null,
+        pushAgreedYn: String = "N",
     ): MemberDevice = memberDeviceAdminRepository.save(
         MemberDevice(
             deviceId = deviceId,
@@ -151,6 +153,8 @@ class AdminFixtures(
             appVersion = appVersion,
             osVersion = osVersion,
             activeYn = activeYn,
+            pushToken = pushToken,
+            pushAgreedYn = pushAgreedYn,
         ),
     )
 
