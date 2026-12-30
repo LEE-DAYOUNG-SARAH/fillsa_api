@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":service:notice"))
     implementation(project(":service:appVersion"))
     implementation(project(":service:member"))
+    implementation(project(":service:push"))
 
     implementation("org.springframework.boot:spring-boot-starter-web:$springBootVersion")
     implementation("org.springframework.boot:spring-boot-starter-security:$springBootVersion")

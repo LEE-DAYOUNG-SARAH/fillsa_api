@@ -8,6 +8,7 @@ include(
     "service:popup",
     "service:appVersion",
     "service:admin",
+    "service:push",
     "bff:app",
     "bff:admin",
 )

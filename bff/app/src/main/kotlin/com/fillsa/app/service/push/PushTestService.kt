@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import com.fillsa.app.service.quote.QuoteService
 import com.fillsa.service.member.Member
 import com.fillsa.service.member.MemberDeviceRepository
+import com.fillsa.service.push.PushSender
 import com.fillsa.util.exception.BusinessException
 import com.fillsa.util.exception.ErrorCode
 import java.time.LocalDate
@@ -16,7 +17,7 @@ import java.time.LocalDate
  */
 @Service
 class PushTestService(
-    private val pushService: PushService,
+    private val pushSender: PushSender,
     private val quoteService: QuoteService,
     private val memberDeviceRepository: MemberDeviceRepository,
 ) {
@@ -24,7 +25,7 @@ class PushTestService(
 
     @Transactional
     fun sendTestPush(member: Member, deviceId: String): Boolean {
-        if (!pushService.isEnabled()) {
+        if (!pushSender.isEnabled()) {
             throw BusinessException(ErrorCode.INVALID_REQUEST, "FCM 이 설정되지 않은 서버입니다")
         }
 
@@ -34,11 +35,11 @@ class PushTestService(
             ?: throw BusinessException(ErrorCode.INVALID_REQUEST, "푸시 토큰이 등록되지 않은 디바이스입니다")
 
         val quote = runCatching { quoteService.getDailyQuote(LocalDate.now()) }.getOrNull()
-        val success = pushService.sendToToken(
+        val success = pushSender.send(
             title = "오늘의 문장",
             body = quote?.korQuote ?: "테스트 푸시입니다",
-            token = token,
-        )
+            tokens = listOf(token),
+        ).single().success
 
         log.info { "테스트 푸시 발송: memberSeq=${member.memberSeq}, device=$deviceId, success=$success" }
         return success

@@ -41,6 +41,8 @@ tags:
     description: 캐시 관리
   - name: uploads
     description: 이미지 업로드
+  - name: pushes
+    description: 푸시 발송·이력 (iOS 서버 푸시만 — 안드로이드는 앱 로컬 알림)
 
 paths:
   # ========== auth ==========
@@ -797,6 +799,157 @@ paths:
                   refreshedCount:
                     type: integer
 
+  # ========== pushes ==========
+  /api/admin/v1/pushes:
+    get:
+      tags: [pushes]
+      operationId: getPushes
+      summary: 푸시 발송 이력 목록 (기본 정렬 pushHistorySeq,desc)
+      description: 09시 오늘의 문장(DAILY_QUOTE) · 21시 미필사 재알림(DAILY_REMINDER) · 어드민 수동 발송(MANUAL) 이력.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+        - name: pushType
+          in: query
+          schema:
+            $ref: '#/components/schemas/PushType'
+        - name: from
+          in: query
+          description: 발송일 시작(포함)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: 발송일 끝(포함)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushHistoryPageResponse'
+        '400':
+          description: from 이 to 보다 늦음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [pushes]
+      operationId: sendPush
+      summary: 푸시 즉시 발송 (예약 없음)
+      description: |
+        대상은 알림을 허용한 활성 iOS 기기(탈퇴 회원 제외), 같은 토큰은 1회만 발송한다.
+        푸시 탭 시 앱이 열리기만 한다(링크 없음).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSendRequest'
+      responses:
+        '201':
+          description: 발송 완료 (일부 실패 포함 — 결과는 카운트로 확인)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSendResponse'
+        '400':
+          description: 제목·본문 길이 위반, MEMBERS 인데 memberSeqs 없음(최대 100명), 발송 대상 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 다른 푸시를 발송하는 중
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 서버에 FCM 이 설정되지 않음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/v1/pushes/targets/count:
+    get:
+      tags: [pushes]
+      operationId: countPushTargets
+      summary: 발송 대상 수 미리보기 (알림 허용 iOS 기기, 중복 토큰 제거)
+      parameters:
+        - name: targetType
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/PushTargetType'
+        - name: memberSeqs
+          in: query
+          description: targetType=MEMBERS 일 때 필수. 콤마 구분 또는 반복 파라미터
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+          style: form
+          explode: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushTargetCountResponse'
+        '400':
+          description: MEMBERS 인데 memberSeqs 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/v1/pushes/{pushHistorySeq}:
+    get:
+      tags: [pushes]
+      operationId: getPush
+      summary: 푸시 발송 이력 단건
+      parameters:
+        - $ref: '#/components/parameters/PushHistorySeq'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushHistoryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/v1/pushes/{pushHistorySeq}/results:
+    get:
+      tags: [pushes]
+      operationId: getPushResults
+      summary: 푸시 발송 기기별 결과 (기본 정렬 pushHistoryDetailSeq,asc)
+      parameters:
+        - $ref: '#/components/parameters/PushHistorySeq'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushResultPageResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -848,6 +1001,13 @@ components:
         format: int64
     MemberSeq:
       name: memberSeq
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    PushHistorySeq:
+      name: pushHistorySeq
       in: path
       required: true
       schema:
@@ -1535,3 +1695,154 @@ components:
               korAuthor:
                 type: string
                 nullable: true
+
+    # ----- pushes -----
+    PushType:
+      type: string
+      enum: [DAILY_QUOTE, DAILY_REMINDER, MANUAL]
+      description: DAILY_QUOTE 09시 오늘의 문장 / DAILY_REMINDER 21시 미필사 재알림 / MANUAL 어드민 수동 발송
+
+    PushTargetType:
+      type: string
+      enum: [ALL, MEMBERS]
+      description: ALL 알림 허용 iOS 회원 전원 / MEMBERS 지정 회원
+
+    PushSendRequest:
+      type: object
+      required: [title, body, targetType]
+      properties:
+        title:
+          type: string
+          maxLength: 50
+          description: 앞뒤 공백 제거 후 1~50자
+        body:
+          type: string
+          maxLength: 500
+          description: 앞뒤 공백 제거 후 1~500자
+        targetType:
+          $ref: '#/components/schemas/PushTargetType'
+        memberSeqs:
+          type: array
+          maxItems: 100
+          description: targetType=MEMBERS 일 때 필수. ALL 이면 무시
+          items:
+            type: integer
+            format: int64
+
+    PushSendResponse:
+      type: object
+      required: [targetCount, successCount, failureCount, invalidTokenCount]
+      properties:
+        pushHistorySeq:
+          type: integer
+          format: int64
+          nullable: true
+          description: 이력 저장 실패 시 null (발송은 완료)
+        targetCount:
+          type: integer
+          description: 발송 토큰 수(중복 토큰 1회)
+        successCount:
+          type: integer
+        failureCount:
+          type: integer
+        invalidTokenCount:
+          type: integer
+          description: 실패 중 무효 토큰으로 판정돼 정리된 수
+
+    PushTargetCountResponse:
+      type: object
+      required: [targetCount, memberCount]
+      properties:
+        targetCount:
+          type: integer
+          description: 실제 발송 토큰 수(중복 토큰 1회)
+        memberCount:
+          type: integer
+          description: 대상 회원 수
+
+    PushHistoryResponse:
+      type: object
+      required: [pushHistorySeq, pushType, targetType, title, body, targetCount, successCount, failureCount, invalidTokenCount, sentAt]
+      properties:
+        pushHistorySeq:
+          type: integer
+          format: int64
+        pushType:
+          $ref: '#/components/schemas/PushType'
+        targetType:
+          $ref: '#/components/schemas/PushTargetType'
+        title:
+          type: string
+        body:
+          type: string
+        targetCount:
+          type: integer
+        successCount:
+          type: integer
+        failureCount:
+          type: integer
+        invalidTokenCount:
+          type: integer
+        adminSeq:
+          type: integer
+          format: int64
+          nullable: true
+          description: 수동 발송자. 스케줄 발송은 null
+        adminName:
+          type: string
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+
+    PushHistoryPageResponse:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushHistoryResponse'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+
+    PushResultResponse:
+      type: object
+      required: [pushHistoryDetailSeq, memberSeq, memberDeviceSeq, tokenPrefix, successYn]
+      properties:
+        pushHistoryDetailSeq:
+          type: integer
+          format: int64
+        memberSeq:
+          type: integer
+          format: int64
+          description: 같은 토큰에 여러 계정이 있으면 최근 갱신된 기기의 회원
+        nickname:
+          type: string
+          nullable: true
+        memberDeviceSeq:
+          type: integer
+          format: int64
+        tokenPrefix:
+          type: string
+          description: 토큰 앞 12자리
+        successYn:
+          $ref: '#/components/schemas/YnFlag'
+        errorCode:
+          type: string
+          nullable: true
+          description: FCM 에러 코드 (예 UNREGISTERED, THIRD_PARTY_AUTH_ERROR)
+        errorMessage:
+          type: string
+          nullable: true
+
+    PushResultPageResponse:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushResultResponse'
+        page:
+          $ref: '#/components/schemas/PageInfo'
