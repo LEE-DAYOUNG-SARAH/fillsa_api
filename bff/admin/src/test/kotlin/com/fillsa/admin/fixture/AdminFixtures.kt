@@ -116,7 +116,7 @@ class AdminFixtures(
 
     fun banner(
         title: String = "배너 제목",
-        imageUrl: String? = null,
+        imageUrl: String = "https://cdn.fillsa.com/admin/images/banner.png",
         linkType: Popup.LinkType = Popup.LinkType.NONE,
         linkUrl: String? = null,
         startDateTime: LocalDateTime = LocalDateTime.now().minusDays(1),

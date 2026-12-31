@@ -20,8 +20,8 @@ class Banner(
     @Column(nullable = false, length = 50)
     var title: String,
 
-    @Column(length = 500)
-    var imageUrl: String? = null,
+    @Column(nullable = false, length = 500)
+    var imageUrl: String,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

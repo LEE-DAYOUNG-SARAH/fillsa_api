@@ -26,6 +26,7 @@ class BannerAdminServiceTest @Autowired constructor(
 
     private fun request(
         title: String = "필사 캐릭터 이름 짓기 이벤트",
+        imageUrl: String? = "https://cdn.fillsa.com/admin/images/a.png",
         linkType: Popup.LinkType = Popup.LinkType.EXTERNAL,
         linkUrl: String? = "https://forms.gle/abc",
         start: LocalDateTime = now.minusHours(1),
@@ -33,7 +34,7 @@ class BannerAdminServiceTest @Autowired constructor(
         isActive: Boolean = true,
     ) = BannerSaveRequest(
         title = title,
-        imageUrl = "https://cdn.fillsa.com/admin/images/a.png",
+        imageUrl = imageUrl,
         linkType = linkType,
         linkUrl = linkUrl,
         startDateTime = start,
@@ -71,6 +72,14 @@ class BannerAdminServiceTest @Autowired constructor(
         assertThatThrownBy { sut.create(request(title = "  ")) }
             .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_VALUE)
         assertThatThrownBy { sut.create(request(title = "가".repeat(51))) }
+            .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_VALUE)
+    }
+
+    @Test
+    fun `등록 실패 - 이미지가 없거나 비었으면 400`() {
+        assertThatThrownBy { sut.create(request(imageUrl = null)) }
+            .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_VALUE)
+        assertThatThrownBy { sut.create(request(imageUrl = "  ")) }
             .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_VALUE)
     }
 

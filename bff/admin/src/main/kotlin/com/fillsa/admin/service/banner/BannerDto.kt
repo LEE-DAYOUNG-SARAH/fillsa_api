@@ -7,6 +7,7 @@ import java.time.LocalDateTime
 /** 노출 기간은 한국 시간. 시간대 없는 `2026-12-31T00:00:00` 을 보내고, 오프셋이 붙으면 한국 시간으로 바꿔 저장한다. */
 data class BannerSaveRequest(
     val title: String,
+    /** 필수. 비었으면 400. */
     val imageUrl: String? = null,
     /** 탭 이동 종류. 생략하면 NONE. */
     val linkType: Popup.LinkType = Popup.LinkType.NONE,
@@ -24,7 +25,7 @@ data class BannerActiveRequest(
 data class BannerResponse(
     val bannerSeq: Long,
     val title: String,
-    val imageUrl: String?,
+    val imageUrl: String,
     val linkType: Popup.LinkType,
     val linkUrl: String?,
     val startDateTime: LocalDateTime,
