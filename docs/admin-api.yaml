@@ -29,6 +29,8 @@ tags:
     description: 공지사항
   - name: popups
     description: 팝업 관리
+  - name: banners
+    description: 배너 관리 (앱 홈 상단 배너 — 앱에는 노출 중인 1건만)
   - name: members
     description: 회원 관리
   - name: member-quotes
@@ -506,6 +508,138 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PopupResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ========== banners ==========
+  /api/admin/v1/banners:
+    get:
+      tags: [banners]
+      operationId: getBanners
+      summary: 배너 목록 (기본 정렬 bannerSeq,desc)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+        - name: keyword
+          in: query
+          description: 제목 검색어
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BannerPageResponse'
+    post:
+      tags: [banners]
+      operationId: createBanner
+      summary: 배너 등록
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BannerSaveRequest'
+      responses:
+        '201':
+          description: 생성됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BannerResponse'
+        '400':
+          description: 검증 실패(INVALID_VALUE) — 제목·기간·링크 형식
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/v1/banners/exposed:
+    get:
+      tags: [banners]
+      operationId: getExposedBanner
+      summary: 지금 앱에 노출 중인 배너 (기간 안·활성 중 가장 최근 등록 1건)
+      responses:
+        '200':
+          description: 노출 중인 배너
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BannerResponse'
+        '204':
+          description: 노출 중인 배너 없음
+
+  /api/admin/v1/banners/{bannerSeq}:
+    put:
+      tags: [banners]
+      operationId: updateBanner
+      summary: 배너 수정
+      parameters:
+        - $ref: '#/components/parameters/BannerSeq'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BannerSaveRequest'
+      responses:
+        '200':
+          description: 수정됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BannerResponse'
+        '400':
+          description: 검증 실패(INVALID_VALUE) — 제목·기간·링크 형식
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [banners]
+      operationId: deleteBanner
+      summary: 배너 삭제
+      parameters:
+        - $ref: '#/components/parameters/BannerSeq'
+      responses:
+        '204':
+          description: 삭제됨
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/v1/banners/{bannerSeq}/active:
+    patch:
+      tags: [banners]
+      operationId: toggleBannerActive
+      summary: 배너 노출 토글 (목록 스위치용)
+      parameters:
+        - $ref: '#/components/parameters/BannerSeq'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive:
+                  type: boolean
+      responses:
+        '200':
+          description: 변경됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BannerResponse'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -999,6 +1133,13 @@ components:
       schema:
         type: integer
         format: int64
+    BannerSeq:
+      name: bannerSeq
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
     MemberSeq:
       name: memberSeq
       in: path
@@ -1365,9 +1506,11 @@ components:
         startDateTime:
           type: string
           format: date-time
+          description: 한국 시간. 시간대 없이 보낸다(예 2026-12-31T00:00:00). 오프셋이 붙으면 서버가 한국 시간으로 바꿔 저장한다.
         endDateTime:
           type: string
           format: date-time
+          description: 한국 시간. 시간대 없이 보낸다(예 2026-12-31T00:00:00). 오프셋이 붙으면 서버가 한국 시간으로 바꿔 저장한다.
         isActive:
           type: boolean
         targetVersion:
@@ -1409,6 +1552,87 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PopupResponse'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+
+    # ----- banners -----
+    BannerSaveRequest:
+      type: object
+      required: [title, startDateTime, endDateTime]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 50
+        imageUrl:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: 썸네일 이미지 URL — POST /api/admin/v1/uploads/images 로 업로드해 받은 url
+        linkType:
+          allOf:
+            - $ref: '#/components/schemas/PopupLinkType'
+          default: NONE
+        linkUrl:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: DEEPLINK 면 앱 딥링크 URI, EXTERNAL 이면 https:// URL(둘 다 필수). NONE 이면 null 로 저장.
+        startDateTime:
+          type: string
+          format: date-time
+          description: 한국 시간. 시간대 없이 보낸다(예 2026-12-31T00:00:00). 오프셋이 붙으면 서버가 한국 시간으로 바꿔 저장한다.
+        endDateTime:
+          type: string
+          format: date-time
+          description: 한국 시간. 시작보다 뒤여야 한다(아니면 400). 시간대 없이 보낸다(예 2026-12-31T00:00:00). 오프셋이 붙으면 서버가 한국 시간으로 바꿔 저장한다.
+        isActive:
+          type: boolean
+          default: true
+
+    BannerResponse:
+      type: object
+      required: [bannerSeq, title, linkType, startDateTime, endDateTime, isActive, isExposed, createdAt, updatedAt]
+      properties:
+        bannerSeq:
+          type: integer
+          format: int64
+        title:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        linkType:
+          $ref: '#/components/schemas/PopupLinkType'
+        linkUrl:
+          type: string
+          nullable: true
+        startDateTime:
+          type: string
+          format: date-time
+        endDateTime:
+          type: string
+          format: date-time
+        isActive:
+          type: boolean
+        isExposed:
+          type: boolean
+          description: 지금 앱에 실제로 노출 중인지 (기간 안·활성 배너 중 가장 최근 등록 1건만 true)
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BannerPageResponse:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/BannerResponse'
         page:
           $ref: '#/components/schemas/PageInfo'
 
