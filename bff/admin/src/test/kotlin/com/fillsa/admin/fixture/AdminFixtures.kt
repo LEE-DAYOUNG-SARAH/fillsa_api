@@ -6,6 +6,7 @@ import com.fillsa.admin.service.member.MemberDeviceAdminQueryRepository
 import com.fillsa.admin.service.member.MemberQuoteCompletionRepository
 import com.fillsa.admin.service.member.MemberStreakLookupRepository
 import com.fillsa.admin.service.notice.NoticeAdminQueryRepository
+import com.fillsa.admin.service.banner.BannerAdminQueryRepository
 import com.fillsa.admin.service.popup.PopupAdminQueryRepository
 import com.fillsa.admin.service.quote.QuoteAdminQueryRepository
 import com.fillsa.service.admin.AdminEntity
@@ -18,6 +19,7 @@ import com.fillsa.service.member.MemberDevice
 import com.fillsa.service.member.MemberQuote
 import com.fillsa.service.member.MemberStreak
 import com.fillsa.service.notice.Notice
+import com.fillsa.service.popup.Banner
 import com.fillsa.service.popup.Popup
 import com.fillsa.service.quote.DailyQuote
 import com.fillsa.service.quote.Quote
@@ -33,6 +35,7 @@ class AdminFixtures(
     private val dailyQuoteAdminRepository: DailyQuoteAdminQueryRepository,
     private val noticeAdminRepository: NoticeAdminQueryRepository,
     private val popupAdminRepository: PopupAdminQueryRepository,
+    private val bannerAdminRepository: BannerAdminQueryRepository,
     private val appVersionRepository: AppVersionRepository,
     private val memberAdminRepository: MemberAdminQueryRepository,
     private val memberDeviceAdminRepository: MemberDeviceAdminQueryRepository,
@@ -108,6 +111,26 @@ class AdminFixtures(
             endDateTime = endDateTime,
             isActive = isActive,
             targetVersion = targetVersion,
+        ),
+    )
+
+    fun banner(
+        title: String = "배너 제목",
+        imageUrl: String? = null,
+        linkType: Popup.LinkType = Popup.LinkType.NONE,
+        linkUrl: String? = null,
+        startDateTime: LocalDateTime = LocalDateTime.now().minusDays(1),
+        endDateTime: LocalDateTime = LocalDateTime.now().plusDays(7),
+        isActive: Boolean = true,
+    ): Banner = bannerAdminRepository.save(
+        Banner(
+            title = title,
+            imageUrl = imageUrl,
+            linkType = linkType,
+            linkUrl = linkUrl,
+            startDateTime = startDateTime,
+            endDateTime = endDateTime,
+            isActive = isActive,
         ),
     )
 

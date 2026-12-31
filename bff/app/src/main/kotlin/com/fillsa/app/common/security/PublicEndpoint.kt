@@ -26,6 +26,7 @@ class PublicEndpoint(
             "/api/test/**",
             "/api/admin/**",
             "/api/v1/popups/**",
+            "/api/v1/banners/**",
 
             // Actuator 경로
             actuatorPath,
