@@ -1558,7 +1558,7 @@ components:
     # ----- banners -----
     BannerSaveRequest:
       type: object
-      required: [title, startDateTime, endDateTime]
+      required: [title, imageUrl, startDateTime, endDateTime]
       properties:
         title:
           type: string
@@ -1566,9 +1566,9 @@ components:
           maxLength: 50
         imageUrl:
           type: string
-          nullable: true
+          minLength: 1
           maxLength: 500
-          description: 썸네일 이미지 URL — POST /api/admin/v1/uploads/images 로 업로드해 받은 url
+          description: (필수) 썸네일 이미지 URL — POST /api/admin/v1/uploads/images 로 업로드해 받은 url
         linkType:
           allOf:
             - $ref: '#/components/schemas/PopupLinkType'
@@ -1592,7 +1592,7 @@ components:
 
     BannerResponse:
       type: object
-      required: [bannerSeq, title, linkType, startDateTime, endDateTime, isActive, isExposed, createdAt, updatedAt]
+      required: [bannerSeq, title, imageUrl, linkType, startDateTime, endDateTime, isActive, isExposed, createdAt, updatedAt]
       properties:
         bannerSeq:
           type: integer
@@ -1601,7 +1601,6 @@ components:
           type: string
         imageUrl:
           type: string
-          nullable: true
         linkType:
           $ref: '#/components/schemas/PopupLinkType'
         linkUrl:

@@ -42,7 +42,7 @@ class BannerAdminService(
         val saved = bannerAdminRepository.save(
             Banner(
                 title = request.title.trim(),
-                imageUrl = request.imageUrl?.trim()?.takeIf { it.isNotEmpty() },
+                imageUrl = request.imageUrl!!.trim(),
                 linkType = link.type,
                 linkUrl = link.url,
                 startDateTime = request.startDateTime,
@@ -59,7 +59,7 @@ class BannerAdminService(
         val banner = getBanner(bannerSeq)
         val link = LinkPolicy.normalize(request.linkType, request.linkUrl)
         banner.title = request.title.trim()
-        banner.imageUrl = request.imageUrl?.trim()?.takeIf { it.isNotEmpty() }
+        banner.imageUrl = request.imageUrl!!.trim()
         banner.linkType = link.type
         banner.linkUrl = link.url
         banner.startDateTime = request.startDateTime
@@ -86,6 +86,7 @@ class BannerAdminService(
         val title = request.title.trim()
         if (title.isEmpty()) throw invalid("제목은 필수입니다.")
         if (title.length > MAX_TITLE_LENGTH) throw invalid("제목은 최대 ${MAX_TITLE_LENGTH}자입니다.")
+        if (request.imageUrl.isNullOrBlank()) throw invalid("이미지는 필수입니다.")
         if (!request.endDateTime.isAfter(request.startDateTime)) throw invalid("노출 종료 일시는 시작 일시보다 뒤여야 합니다.")
     }
 
