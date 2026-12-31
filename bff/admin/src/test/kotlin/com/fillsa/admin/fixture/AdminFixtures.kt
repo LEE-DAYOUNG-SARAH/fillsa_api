@@ -135,10 +135,11 @@ class AdminFixtures(
     )
 
     fun appVersion(
+        osType: AppVersion.OsType = AppVersion.OsType.LEGACY,
         minVersion: String = "1.0.0",
         nowVersion: String = "1.0.0",
     ): AppVersion = appVersionRepository.save(
-        AppVersion(minVersion = minVersion, nowVersion = nowVersion),
+        AppVersion(osType = osType, minVersion = minVersion, nowVersion = nowVersion),
     )
 
     fun member(

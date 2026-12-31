@@ -1,5 +1,6 @@
 package com.fillsa.app.api.appVersion
 
+import com.fillsa.app.common.client.AppClientHeaders
 import com.fillsa.app.service.appVersion.AppVersionService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -7,6 +8,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -19,8 +21,10 @@ class AppVersionController(
 
     @GetMapping
     @Operation(summary = "[개발자용] 앱 버전정보 조회 api")
-    fun appVersion(): ResponseEntity<AppVersionResponse> = ResponseEntity.ok(
-        appVersionService.getAppVersion()
+    fun appVersion(
+        @RequestHeader(AppClientHeaders.APP_OS, required = false) appOs: String?,
+    ): ResponseEntity<AppVersionResponse> = ResponseEntity.ok(
+        appVersionService.getAppVersion(AppClientHeaders.resolveOs(appOs))
     )
 
     @PutMapping

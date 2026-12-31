@@ -4,30 +4,31 @@ import com.fillsa.service.appversion.AppVersion
 import com.fillsa.service.appversion.AppVersionRepository
 import com.fillsa.util.exception.BusinessException
 import com.fillsa.util.exception.ErrorCode
-import org.springframework.data.domain.PageRequest
-import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
+/**
+ * ⚠️ 앱 서버는 최소 버전을 OS 별로 최대 60초 캐시한다 — 여기서 바꾼 값은 앱 서버에 최대 1분 뒤 반영된다.
+ */
 @Service
 class AppVersionAdminService(
     private val appVersionRepository: AppVersionRepository,
 ) {
-
     @Transactional(readOnly = true)
-    fun get(): AppVersionResponse = AppVersionResponse.from(getCurrentAppVersion())
+    fun get(): AppVersionsResponse = AppVersionsResponse(
+        ios = AppVersionResponse.from(getAppVersion(AppVersion.OsType.IOS)),
+        android = AppVersionResponse.from(getAppVersion(AppVersion.OsType.ANDROID)),
+        legacy = AppVersionResponse.from(getAppVersion(AppVersion.OsType.LEGACY)),
+    )
 
     @Transactional
-    fun update(request: AppVersionModifyRequest): AppVersionResponse {
-        val appVersion = getCurrentAppVersion()
+    fun update(osType: AppVersion.OsType, request: AppVersionModifyRequest): AppVersionResponse {
+        val appVersion = getAppVersion(osType)
         appVersion.modify(request.minVersion, request.nowVersion)
         return AppVersionResponse.from(appVersion)
     }
 
-    private fun getCurrentAppVersion(): AppVersion =
-        appVersionRepository
-            .findAll(PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt")))
-            .content
-            .firstOrNull()
-            ?: throw BusinessException(ErrorCode.NOT_FOUND, "앱 버전 정보가 존재하지 않습니다.")
+    private fun getAppVersion(osType: AppVersion.OsType): AppVersion =
+        appVersionRepository.findByOsType(osType)
+            ?: throw BusinessException(ErrorCode.NOT_FOUND, "앱 버전 정보가 존재하지 않습니다: $osType")
 }

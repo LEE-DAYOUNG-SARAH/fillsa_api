@@ -118,9 +118,11 @@ class PopupAdminServiceTest @Autowired constructor(
                 endDateTime = LocalDateTime.of(2026, 7, 10, 0, 0),
                 isActive = false,
                 targetVersion = "2.0.0",
+                targetOs = Popup.TargetOs.ANDROID,
             ),
         )
 
+        assertThat(result.targetOs).isEqualTo(Popup.TargetOs.ANDROID)
         assertThat(result.title).isEqualTo("변경된 제목")
         assertThat(result.popupType).isEqualTo(Popup.PopupType.EVENT)
         assertThat(result.isActive).isFalse()

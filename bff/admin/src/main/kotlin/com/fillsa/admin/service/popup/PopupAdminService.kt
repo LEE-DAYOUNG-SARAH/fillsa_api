@@ -45,6 +45,7 @@ class PopupAdminService(
             endDateTime = request.endDateTime,
             isActive = request.isActive,
             targetVersion = request.targetVersion,
+            targetOs = request.targetOs,
             linkType = link.type,
             linkUrl = link.url,
         )
@@ -64,6 +65,7 @@ class PopupAdminService(
         popup.endDateTime = request.endDateTime
         popup.isActive = request.isActive
         popup.targetVersion = request.targetVersion
+        popup.targetOs = request.targetOs
         popup.linkType = link.type
         popup.linkUrl = link.url
 

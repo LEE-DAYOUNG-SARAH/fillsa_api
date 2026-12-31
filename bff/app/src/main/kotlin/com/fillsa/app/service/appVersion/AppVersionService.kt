@@ -22,19 +22,19 @@ class AppVersionService(
      *
      * ⚠️ 어드민 콘솔(별도 컨테이너)에서 최소 버전을 바꾸면 이 서버에는 최대 [MIN_VERSION_TTL] 뒤에 반영된다.
      */
-    private val minVersionCache = TtlCache<String, String>(MIN_VERSION_TTL)
+    private val minVersionCache = TtlCache<AppVersion.OsType, String>(MIN_VERSION_TTL)
 
     /**
      * 의도적으로 @Transactional 을 붙이지 않는다 — 붙이면 캐시 적중 시에도 트랜잭션이 열려
      * DB 왕복이 그대로 발생한다. 캐시 미스일 때만 리포지토리(자체 읽기 트랜잭션)가 DB 를 조회한다.
      */
-    fun verifyAppVersion(appVersion: String?) {
+    fun verifyAppVersion(appVersion: String?, osType: AppVersion.OsType = AppVersion.OsType.LEGACY) {
         if(appVersion.isNullOrBlank()) {
             throw BusinessException(ErrorCode.UNSUPPORTED_APP_VERSION)
         }
 
-        val minVersion = minVersionCache.getOrLoad(MIN_VERSION_KEY) {
-            appVersionRepository.findTopByOrderByCreatedAtDesc().minVersion
+        val minVersion = minVersionCache.getOrLoad(osType) {
+            getAppVersionOf(osType).minVersion
         }
 
         if(!isVersionAtLeast(appVersion, minVersion)) {
@@ -58,17 +58,23 @@ class AppVersionService(
     }
 
 
-    private fun getCurrentAppVersion(): AppVersion = appVersionRepository.findTopByOrderByCreatedAtDesc()
+    /** OS 행이 없으면 LEGACY 행으로 대체한다(마이그레이션 직후 등). */
+    private fun getAppVersionOf(osType: AppVersion.OsType): AppVersion =
+        appVersionRepository.findByOsType(osType)
+            ?: appVersionRepository.findByOsType(AppVersion.OsType.LEGACY)
+            ?: throw BusinessException(ErrorCode.NOT_FOUND, "앱 버전 정보가 존재하지 않습니다.")
 
     @Transactional(readOnly = true)
-    fun getAppVersion(): AppVersionResponse {
-        val appVersion = getCurrentAppVersion()
+    fun getAppVersion(osType: AppVersion.OsType = AppVersion.OsType.LEGACY): AppVersionResponse {
+        val appVersion = getAppVersionOf(osType)
         return AppVersionResponse.Companion.from(appVersion)
     }
 
     @Transactional
     fun modify(request: AppVersionModifyRequest): Long {
-        val appVersion = getCurrentAppVersion()
+        val osType = request.osType ?: AppVersion.OsType.LEGACY
+        val appVersion = appVersionRepository.findByOsType(osType)
+            ?: throw BusinessException(ErrorCode.NOT_FOUND, "앱 버전 정보가 존재하지 않습니다: $osType")
         appVersion.modify(request.minVersion, request.nowVersion)
         evictNowAndAfterCommit { evictMinVersionCache() }
 
@@ -78,7 +84,6 @@ class AppVersionService(
     fun evictMinVersionCache() = minVersionCache.clear()
 
     companion object {
-        private const val MIN_VERSION_KEY = "min"
         val MIN_VERSION_TTL: Duration = Duration.ofSeconds(60)
     }
 }

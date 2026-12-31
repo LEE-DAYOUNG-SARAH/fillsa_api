@@ -1,5 +1,8 @@
 package com.fillsa.app.service.appVersion
 
+import com.fillsa.service.appversion.AppVersion
+import org.assertj.core.api.Assertions.assertThat
+
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -121,5 +124,41 @@ class AppVersionServiceTest @Autowired constructor(
         assertThatThrownBy { sut.verifyAppVersion("1.0.0") }
             .isInstanceOf(BusinessException::class.java)
             .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNSUPPORTED_APP_VERSION)
+    }
+
+    @Test
+    fun `OS 별 최소 버전 - 각 OS 행의 최소 버전으로 검사한다`() {
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(osType = AppVersion.OsType.IOS, minVersion = "1.0.16"))
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(osType = AppVersion.OsType.ANDROID, minVersion = "1.0.39"))
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(osType = AppVersion.OsType.LEGACY, minVersion = "1.0.13"))
+
+        assertThatCode { sut.verifyAppVersion("1.0.16", AppVersion.OsType.IOS) }.doesNotThrowAnyException()
+        assertThatThrownBy { sut.verifyAppVersion("1.0.38", AppVersion.OsType.ANDROID) }
+            .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNSUPPORTED_APP_VERSION)
+        // 헤더 없는 구버전 앱은 LEGACY 기준
+        assertThatCode { sut.verifyAppVersion("1.0.13") }.doesNotThrowAnyException()
+    }
+
+    @Test
+    fun `OS 별 조회 - 요청 OS 값을 주고, OS 행이 없으면 LEGACY 로 대체한다`() {
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(osType = AppVersion.OsType.ANDROID, minVersion = "1.0.39", nowVersion = "1.0.40"))
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(osType = AppVersion.OsType.LEGACY, minVersion = "1.0.13", nowVersion = "1.0.15"))
+
+        assertThat(sut.getAppVersion(AppVersion.OsType.ANDROID).nowVersion).isEqualTo("1.0.40")
+        assertThat(sut.getAppVersion(AppVersion.OsType.IOS).minVersion).isEqualTo("1.0.13")
+        assertThat(sut.getAppVersion().minVersion).isEqualTo("1.0.13")
+    }
+
+    @Test
+    fun `수정 API - osType 을 지정하면 그 OS 만 바뀐다`() {
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(osType = AppVersion.OsType.IOS, minVersion = "1.0.0"))
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(osType = AppVersion.OsType.LEGACY, minVersion = "1.0.0"))
+        sut.verifyAppVersion("1.0.0", AppVersion.OsType.IOS)
+
+        sut.modify(AppVersionModifyRequest(minVersion = "2.0.0", nowVersion = null, osType = AppVersion.OsType.IOS))
+
+        assertThatThrownBy { sut.verifyAppVersion("1.0.0", AppVersion.OsType.IOS) }
+            .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNSUPPORTED_APP_VERSION)
+        assertThatCode { sut.verifyAppVersion("1.0.0") }.doesNotThrowAnyException()
     }
 }

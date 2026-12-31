@@ -13,6 +13,7 @@ interface PopupRepository: JpaRepository<Popup, Long> {
             AND p.startDateTime <= :now
             AND p.endDateTime >= :now
             AND p.popupType != 'VERSION_UPDATE'
+            AND (p.targetOs = 'ALL' OR p.targetOs = :targetOs)
         ORDER BY
             CASE p.popupType
                 WHEN 'NOTICE' THEN 0
@@ -21,7 +22,7 @@ interface PopupRepository: JpaRepository<Popup, Long> {
             p.createdAt DESC
         LIMIT 1
     """)
-    fun findActiveGeneralPopup(now: LocalDateTime): Popup?
+    fun findActiveGeneralPopup(now: LocalDateTime, targetOs: Popup.TargetOs?): Popup?
 
     @Query("""
         SELECT p
@@ -31,8 +32,9 @@ interface PopupRepository: JpaRepository<Popup, Long> {
             AND p.endDateTime >= :now
             AND p.popupType = 'VERSION_UPDATE'
             AND p.targetVersion = :currentVersion
+            AND (p.targetOs = 'ALL' OR p.targetOs = :targetOs)
         ORDER BY p.createdAt DESC
         LIMIT 1
     """)
-    fun findLatestActiveVersionUpdatePopup(now: LocalDateTime, currentVersion: String): Popup?
+    fun findLatestActiveVersionUpdatePopup(now: LocalDateTime, currentVersion: String, targetOs: Popup.TargetOs?): Popup?
 }

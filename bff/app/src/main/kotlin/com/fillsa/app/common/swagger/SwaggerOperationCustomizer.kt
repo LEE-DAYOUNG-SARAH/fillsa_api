@@ -91,6 +91,16 @@ class SwaggerOperationCustomizer : OperationCustomizer {
 
             operation.addParametersItem(versionHeader)
         }
+        if (existing.none { it.name == "X-App-Os" }) {
+            operation.addParametersItem(
+                Parameter()
+                    .`in`(ParameterIn.HEADER.toString())
+                    .name("X-App-Os")
+                    .description("앱 OS (IOS, ANDROID). 없으면 구버전(LEGACY) 최소 버전으로 검사")
+                    .required(false)
+                    .example("IOS")
+            )
+        }
     }
 
 }
