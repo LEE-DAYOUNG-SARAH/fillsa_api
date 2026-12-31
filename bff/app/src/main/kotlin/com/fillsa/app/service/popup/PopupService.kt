@@ -13,8 +13,8 @@ class PopupService(
     private val popupRepository: PopupRepository
 ) {
     @Transactional(readOnly = true)
-    /** targetOs 가 null(X-App-Os 미전송 구버전)이면 대상 OS 가 ALL 인 팝업만 나간다. */
-    fun generalPopup(targetOs: Popup.TargetOs? = null): PopupResponse? {
+    /** 대상 OS 가 targetOs 이거나 ALL 인 팝업만 나간다. */
+    fun generalPopup(targetOs: Popup.TargetOs): PopupResponse? {
         val generalPopup = popupRepository.findActiveGeneralPopup(LocalDateTime.now(), targetOs)
 
         return generalPopup?.let {
@@ -23,7 +23,7 @@ class PopupService(
     }
 
     @Transactional(readOnly = true)
-    fun versionUpdatePopup(request: VersionUpdatePopupRequest, targetOs: Popup.TargetOs? = null): PopupResponse? {
+    fun versionUpdatePopup(request: VersionUpdatePopupRequest, targetOs: Popup.TargetOs): PopupResponse? {
         val versionUpdatePopup =
             popupRepository.findLatestActiveVersionUpdatePopup(LocalDateTime.now(), request.currentVersion, targetOs)
 

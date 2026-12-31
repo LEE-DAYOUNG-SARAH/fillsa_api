@@ -22,7 +22,7 @@ interface PopupRepository: JpaRepository<Popup, Long> {
             p.createdAt DESC
         LIMIT 1
     """)
-    fun findActiveGeneralPopup(now: LocalDateTime, targetOs: Popup.TargetOs?): Popup?
+    fun findActiveGeneralPopup(now: LocalDateTime, targetOs: Popup.TargetOs): Popup?
 
     @Query("""
         SELECT p
@@ -36,5 +36,5 @@ interface PopupRepository: JpaRepository<Popup, Long> {
         ORDER BY p.createdAt DESC
         LIMIT 1
     """)
-    fun findLatestActiveVersionUpdatePopup(now: LocalDateTime, currentVersion: String, targetOs: Popup.TargetOs?): Popup?
+    fun findLatestActiveVersionUpdatePopup(now: LocalDateTime, currentVersion: String, targetOs: Popup.TargetOs): Popup?
 }

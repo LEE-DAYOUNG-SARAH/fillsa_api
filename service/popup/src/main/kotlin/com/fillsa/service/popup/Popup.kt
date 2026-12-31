@@ -36,7 +36,7 @@ class Popup(
     @Column(length = 20)
     var targetVersion: String? = null,
 
-    /** 노출 대상 OS. ALL 이면 모두. 앱이 `X-App-Os` 를 보내지 않으면 ALL 팝업만 받는다. */
+    /** 노출 대상 OS. ALL 이면 모두. 앱의 `X-App-Os` 와 같거나 ALL 인 팝업만 나간다. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     var targetOs: TargetOs = TargetOs.ALL,

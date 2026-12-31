@@ -18,7 +18,6 @@ class AppVersionAdminService(
     fun get(): AppVersionsResponse = AppVersionsResponse(
         ios = AppVersionResponse.from(getAppVersion(AppVersion.OsType.IOS)),
         android = AppVersionResponse.from(getAppVersion(AppVersion.OsType.ANDROID)),
-        legacy = AppVersionResponse.from(getAppVersion(AppVersion.OsType.LEGACY)),
     )
 
     @Transactional

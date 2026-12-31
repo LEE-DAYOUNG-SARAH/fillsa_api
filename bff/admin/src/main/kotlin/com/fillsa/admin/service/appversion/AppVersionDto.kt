@@ -24,9 +24,8 @@ data class AppVersionResponse(
     }
 }
 
-/** OS 별 버전 정보. legacy = `X-App-Os` 헤더를 보내지 않는 구버전 앱에 적용. */
+/** OS 별 버전 정보 */
 data class AppVersionsResponse(
     val ios: AppVersionResponse,
     val android: AppVersionResponse,
-    val legacy: AppVersionResponse,
 )

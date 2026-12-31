@@ -28,7 +28,7 @@ class AppVersionService(
      * 의도적으로 @Transactional 을 붙이지 않는다 — 붙이면 캐시 적중 시에도 트랜잭션이 열려
      * DB 왕복이 그대로 발생한다. 캐시 미스일 때만 리포지토리(자체 읽기 트랜잭션)가 DB 를 조회한다.
      */
-    fun verifyAppVersion(appVersion: String?, osType: AppVersion.OsType = AppVersion.OsType.LEGACY) {
+    fun verifyAppVersion(appVersion: String?, osType: AppVersion.OsType) {
         if(appVersion.isNullOrBlank()) {
             throw BusinessException(ErrorCode.UNSUPPORTED_APP_VERSION)
         }
@@ -58,23 +58,19 @@ class AppVersionService(
     }
 
 
-    /** OS 행이 없으면 LEGACY 행으로 대체한다(마이그레이션 직후 등). */
     private fun getAppVersionOf(osType: AppVersion.OsType): AppVersion =
         appVersionRepository.findByOsType(osType)
-            ?: appVersionRepository.findByOsType(AppVersion.OsType.LEGACY)
-            ?: throw BusinessException(ErrorCode.NOT_FOUND, "앱 버전 정보가 존재하지 않습니다.")
+            ?: throw BusinessException(ErrorCode.NOT_FOUND, "앱 버전 정보가 존재하지 않습니다: $osType")
 
     @Transactional(readOnly = true)
-    fun getAppVersion(osType: AppVersion.OsType = AppVersion.OsType.LEGACY): AppVersionResponse {
+    fun getAppVersion(osType: AppVersion.OsType): AppVersionResponse {
         val appVersion = getAppVersionOf(osType)
         return AppVersionResponse.Companion.from(appVersion)
     }
 
     @Transactional
     fun modify(request: AppVersionModifyRequest): Long {
-        val osType = request.osType ?: AppVersion.OsType.LEGACY
-        val appVersion = appVersionRepository.findByOsType(osType)
-            ?: throw BusinessException(ErrorCode.NOT_FOUND, "앱 버전 정보가 존재하지 않습니다: $osType")
+        val appVersion = getAppVersionOf(request.osType)
         appVersion.modify(request.minVersion, request.nowVersion)
         evictNowAndAfterCommit { evictMinVersionCache() }
 

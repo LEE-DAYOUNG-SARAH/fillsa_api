@@ -46,10 +46,10 @@ class PopupServiceTest @Autowired constructor(
     }
 
     @Test
-    fun `일반 팝업 - X-App-Os 미전송(null)이면 ALL 팝업만 나간다`() {
+    fun `일반 팝업 - 다른 OS 전용 팝업만 있으면 나가지 않는다`() {
         popup("Android 전용", Popup.TargetOs.ANDROID)
 
-        assertThat(sut.generalPopup(null)).isNull()
+        assertThat(sut.generalPopup(Popup.TargetOs.IOS)).isNull()
     }
 
     @Test

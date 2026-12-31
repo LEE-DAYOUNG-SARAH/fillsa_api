@@ -23,7 +23,7 @@ class AppVersionAdminController(
 ) {
 
     @GetMapping
-    @Operation(summary = "OS 별 버전 정보 조회 (ios / android / legacy)")
+    @Operation(summary = "OS 별 버전 정보 조회 (ios / android)")
     fun getAppVersion(): ResponseEntity<AppVersionsResponse> =
         ResponseEntity.ok(appVersionAdminService.get())
 

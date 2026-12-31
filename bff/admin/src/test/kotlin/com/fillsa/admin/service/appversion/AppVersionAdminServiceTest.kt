@@ -23,7 +23,6 @@ class AppVersionAdminServiceTest @Autowired constructor(
     private fun seedAll() {
         adminFixtures.appVersion(osType = OsType.IOS, minVersion = "1.0.13", nowVersion = "1.0.15")
         adminFixtures.appVersion(osType = OsType.ANDROID, minVersion = "1.0.30", nowVersion = "1.0.38")
-        adminFixtures.appVersion(osType = OsType.LEGACY, minVersion = "1.0.13", nowVersion = "1.0.15")
     }
 
     @Test
@@ -35,12 +34,12 @@ class AppVersionAdminServiceTest @Autowired constructor(
         assertThat(result.ios.minVersion).isEqualTo("1.0.13")
         assertThat(result.android.minVersion).isEqualTo("1.0.30")
         assertThat(result.android.nowVersion).isEqualTo("1.0.38")
-        assertThat(result.legacy.osType).isEqualTo(OsType.LEGACY)
+        assertThat(result.ios.osType).isEqualTo(OsType.IOS)
     }
 
     @Test
     fun `조회 - OS 행이 하나라도 없으면 404(NOT_FOUND)`() {
-        adminFixtures.appVersion(osType = OsType.LEGACY)
+        adminFixtures.appVersion(osType = OsType.IOS)
 
         assertThatThrownBy { sut.get() }
             .isInstanceOf(BusinessException::class.java)
@@ -58,7 +57,6 @@ class AppVersionAdminServiceTest @Autowired constructor(
         val all = sut.get()
         assertThat(all.android.nowVersion).isEqualTo("1.0.40")
         assertThat(all.ios.minVersion).isEqualTo("1.0.13")
-        assertThat(all.legacy.minVersion).isEqualTo("1.0.13")
     }
 
     @Test

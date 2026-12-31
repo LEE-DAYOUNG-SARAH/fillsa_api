@@ -851,10 +851,10 @@ paths:
     get:
       tags: [app-version]
       operationId: getAppVersion
-      summary: OS 별 버전 정보 조회 (ios / android / legacy)
+      summary: OS 별 버전 정보 조회 (ios / android)
       description: |
-        앱은 `X-App-Os`(IOS/ANDROID) 헤더로 OS 를 보내고, 서버는 그 OS 의 최소 버전으로 검사한다.
-        `legacy` 는 `X-App-Os` 를 보내지 않는 구버전 앱에 적용된다. 앱 서버 반영까지 최대 1분.
+        앱은 `X-App-Os`(IOS/ANDROID) 헤더를 필수로 보내고, 서버는 그 OS 의 최소 버전으로 검사한다.
+        헤더가 없거나 다른 값이면 1007. 앱 서버 반영까지 최대 1분.
       responses:
         '200':
           description: OK
@@ -1533,7 +1533,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/PopupTargetOs'
           default: ALL
-          description: 노출 대상 OS. 생략하면 ALL. X-App-Os 를 보내지 않는 구버전 앱은 ALL 팝업만 받는다.
+          description: 노출 대상 OS. 생략하면 ALL. 앱의 X-App-Os 와 같거나 ALL 인 팝업만 나간다.
         linkType:
           allOf:
             - $ref: '#/components/schemas/PopupLinkType'
@@ -1903,18 +1903,15 @@ components:
     # ----- app-version -----
     AppOsType:
       type: string
-      enum: [IOS, ANDROID, LEGACY]
-      description: LEGACY = X-App-Os 헤더를 보내지 않는 구버전 앱
+      enum: [IOS, ANDROID]
 
     AppVersionsResponse:
       type: object
-      required: [ios, android, legacy]
+      required: [ios, android]
       properties:
         ios:
           $ref: '#/components/schemas/AppVersionResponse'
         android:
-          $ref: '#/components/schemas/AppVersionResponse'
-        legacy:
           $ref: '#/components/schemas/AppVersionResponse'
 
     AppVersionResponse:

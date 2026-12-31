@@ -10,7 +10,7 @@ class AppVersion(
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val appVersionSeq: Long = 0L,
 
-    /** 이 행이 적용되는 클라이언트. LEGACY = `X-App-Os` 헤더를 보내지 않는 구버전 앱. OS 당 1행(UNIQUE). */
+    /** 이 행이 적용되는 앱 OS. 앱은 `X-App-Os` 헤더로 보낸다. OS 당 1행(UNIQUE). */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10, unique = true)
     val osType: OsType,
@@ -29,7 +29,5 @@ class AppVersion(
     enum class OsType {
         IOS,
         ANDROID,
-        /** `X-App-Os` 헤더 미전송(구버전) 앱 */
-        LEGACY,
     }
 }
