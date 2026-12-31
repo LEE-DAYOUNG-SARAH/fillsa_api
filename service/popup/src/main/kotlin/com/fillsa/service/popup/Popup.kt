@@ -36,6 +36,11 @@ class Popup(
     @Column(length = 20)
     var targetVersion: String? = null,
 
+    /** 노출 대상 OS. ALL 이면 모두. 앱의 `X-App-Os` 와 같거나 ALL 인 팝업만 나간다. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    var targetOs: TargetOs = TargetOs.ALL,
+
     /** 팝업 이미지 탭 시 이동 종류. NONE 이면 이동하지 않는다. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -50,6 +55,12 @@ class Popup(
         NONE,
         DEEPLINK,
         EXTERNAL,
+    }
+
+    enum class TargetOs {
+        ALL,
+        IOS,
+        ANDROID,
     }
 
     enum class PopupType() {

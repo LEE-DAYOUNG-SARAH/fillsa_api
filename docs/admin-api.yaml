@@ -851,18 +851,29 @@ paths:
     get:
       tags: [app-version]
       operationId: getAppVersion
-      summary: 버전 정보 조회
+      summary: OS 별 버전 정보 조회 (ios / android)
+      description: |
+        앱은 `X-App-Os`(IOS/ANDROID) 헤더를 필수로 보내고, 서버는 그 OS 의 최소 버전으로 검사한다.
+        헤더가 없거나 다른 값이면 1007. 앱 서버 반영까지 최대 1분.
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AppVersionResponse'
+                $ref: '#/components/schemas/AppVersionsResponse'
+
+  /api/admin/v1/app-version/{osType}:
     put:
       tags: [app-version]
       operationId: updateAppVersion
-      summary: 버전 정보 수정 (blank 필드는 무시)
+      summary: OS 별 버전 정보 수정 (blank 필드는 무시)
+      parameters:
+        - name: osType
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/AppOsType'
       requestBody:
         required: true
         content:
@@ -1518,6 +1529,11 @@ components:
           nullable: true
           maxLength: 20
           description: VERSION_UPDATE 타입일 때 대상 버전
+        targetOs:
+          allOf:
+            - $ref: '#/components/schemas/PopupTargetOs'
+          default: ALL
+          description: 노출 대상 OS. 생략하면 ALL. 앱의 X-App-Os 와 같거나 ALL 인 팝업만 나간다.
         linkType:
           allOf:
             - $ref: '#/components/schemas/PopupLinkType'
@@ -1535,7 +1551,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/PopupSaveRequest'
         - type: object
-          required: [popupSeq, linkType, createdAt]
+          required: [popupSeq, linkType, targetOs, createdAt]
           properties:
             popupSeq:
               type: integer
@@ -1543,6 +1559,10 @@ components:
             createdAt:
               type: string
               format: date-time
+
+    PopupTargetOs:
+      type: string
+      enum: [ALL, IOS, ANDROID]
 
     PopupPageResponse:
       type: object
@@ -1881,10 +1901,25 @@ components:
           type: integer
 
     # ----- app-version -----
+    AppOsType:
+      type: string
+      enum: [IOS, ANDROID]
+
+    AppVersionsResponse:
+      type: object
+      required: [ios, android]
+      properties:
+        ios:
+          $ref: '#/components/schemas/AppVersionResponse'
+        android:
+          $ref: '#/components/schemas/AppVersionResponse'
+
     AppVersionResponse:
       type: object
-      required: [minVersion, nowVersion, updatedAt]
+      required: [osType, minVersion, nowVersion, updatedAt]
       properties:
+        osType:
+          $ref: '#/components/schemas/AppOsType'
         minVersion:
           type: string
           example: '2.1.0'

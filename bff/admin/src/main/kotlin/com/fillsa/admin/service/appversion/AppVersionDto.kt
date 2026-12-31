@@ -9,15 +9,23 @@ data class AppVersionModifyRequest(
 )
 
 data class AppVersionResponse(
+    val osType: AppVersion.OsType,
     val minVersion: String,
     val nowVersion: String,
     val updatedAt: LocalDateTime,
 ) {
     companion object {
         fun from(appVersion: AppVersion) = AppVersionResponse(
+            osType = appVersion.osType,
             minVersion = appVersion.minVersion,
             nowVersion = appVersion.nowVersion,
             updatedAt = appVersion.updatedAt,
         )
     }
 }
+
+/** OS 별 버전 정보 */
+data class AppVersionsResponse(
+    val ios: AppVersionResponse,
+    val android: AppVersionResponse,
+)
