@@ -91,6 +91,16 @@ class SwaggerOperationCustomizer : OperationCustomizer {
 
             operation.addParametersItem(versionHeader)
         }
+        listOf(
+            "X-Test-App-Version" to "[테스트] 앱 버전. 테스트 헤더가 있으면 X-App-Version 대신 OS 별 규칙으로 검사",
+            "X-Test-App-Os" to "[테스트] 앱 OS (IOS, ANDROID). 테스트 헤더 사용 시 필수 — 없거나 다른 값이면 1007",
+        ).forEach { (name, desc) ->
+            if (existing.none { it.name == name }) {
+                operation.addParametersItem(
+                    Parameter().`in`(ParameterIn.HEADER.toString()).name(name).description(desc).required(false)
+                )
+            }
+        }
     }
 
 }

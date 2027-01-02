@@ -122,4 +122,32 @@ class AppVersionServiceTest @Autowired constructor(
             .isInstanceOf(BusinessException::class.java)
             .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNSUPPORTED_APP_VERSION)
     }
+
+    @Test
+    fun `테스트 헤더 - OS 가 IOS·ANDROID 이고 최소 버전 이상이면 통과 (대소문자 무시)`() {
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(minVersion = "1.0.13"))
+
+        assertThatCode { sut.verifyTestHeaders("1.0.13", "IOS") }.doesNotThrowAnyException()
+        assertThatCode { sut.verifyTestHeaders("1.0.38", "android") }.doesNotThrowAnyException()
+    }
+
+    @Test
+    fun `테스트 헤더 - OS 가 없거나 다른 값이면 1007`() {
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(minVersion = "1.0.13"))
+
+        listOf(null, "", "WEB").forEach { os ->
+            assertThatThrownBy { sut.verifyTestHeaders("1.0.38", os) }
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNSUPPORTED_APP_VERSION)
+        }
+    }
+
+    @Test
+    fun `테스트 헤더 - 버전이 없거나 최소 버전 미만이면 1007`() {
+        appVersionPersistFactory.createAppVersion(AppVersionEntityFactory.appVersion(minVersion = "1.0.13"))
+
+        listOf(null, "1.0.12").forEach { version ->
+            assertThatThrownBy { sut.verifyTestHeaders(version, "IOS") }
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNSUPPORTED_APP_VERSION)
+        }
+    }
 }
