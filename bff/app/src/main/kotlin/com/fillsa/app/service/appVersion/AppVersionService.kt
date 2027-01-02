@@ -33,13 +33,25 @@ class AppVersionService(
             throw BusinessException(ErrorCode.UNSUPPORTED_APP_VERSION)
         }
 
-        val minVersion = minVersionCache.getOrLoad(MIN_VERSION_KEY) {
-            appVersionRepository.findTopByOrderByCreatedAtDesc().minVersion
-        }
-
-        if(!isVersionAtLeast(appVersion, minVersion)) {
+        if(!isVersionAtLeast(appVersion, cachedMinVersion())) {
             throw BusinessException(ErrorCode.UNSUPPORTED_APP_VERSION)
         }
+    }
+
+    /**
+     * [테스트 헤더] `X-Test-App-Version` + `X-Test-App-Os` 로 OS 별 버전 검사 규칙을 미리 시험한다.
+     * 규칙은 본 적용(X-App-Version + X-App-Os)과 같다 — OS 가 없거나 IOS·ANDROID 가 아니면 1007, 버전이 없거나 최소 버전 미만이면 1007.
+     * OS 별 최소 버전 행이 아직 없어 두 OS 모두 현재 공통 최소 버전으로 비교한다.
+     */
+    fun verifyTestHeaders(appVersion: String?, appOs: String?) {
+        if (appOs?.trim()?.uppercase() !in TEST_OS_VALUES) {
+            throw BusinessException(ErrorCode.UNSUPPORTED_APP_VERSION)
+        }
+        verifyAppVersion(appVersion)
+    }
+
+    private fun cachedMinVersion(): String = minVersionCache.getOrLoad(MIN_VERSION_KEY) {
+        appVersionRepository.findTopByOrderByCreatedAtDesc().minVersion
     }
 
     private fun isVersionAtLeast(request: String, required: String): Boolean {
@@ -79,6 +91,7 @@ class AppVersionService(
 
     companion object {
         private const val MIN_VERSION_KEY = "min"
+        private val TEST_OS_VALUES = setOf("IOS", "ANDROID")
         val MIN_VERSION_TTL: Duration = Duration.ofSeconds(60)
     }
 }
